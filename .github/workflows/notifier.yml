@@ -48,4 +48,6 @@ jobs:
           try "https://api.onesignal.com/notifications" "Key $API_KEY" "$V1" "v1 target_channel" && exit 0
           try "https://onesignal.com/api/v1/notifications" "Basic $API_KEY" "$V2" "v2 legacy" && exit 0
           try "https://api.onesignal.com/notifications?c=push" "Key $API_KEY" "$V2" "v3 subscribed users" && exit 0
+          V4=$(node -e 'const b=JSON.parse(process.argv[1]);delete b.included_segments;b.include_aliases={onesignal_id:["9a5cc962-1b61-449a-9206-3bc048560abc"]};b.target_channel="push";console.log(JSON.stringify(b))' "$B")
+          try "https://api.onesignal.com/notifications" "Key $API_KEY" "$V4" "v4 alias diag" && exit 0
           echo "Aucun abonné trouvé."
