@@ -204,7 +204,8 @@
   const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const hex = u8 => Array.from(u8, b => b.toString(16).padStart(2, '0')).join('');
 
-  const normName = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+  /* Nom normalisé, mots triés : « MINKO'O Anelle » et « ANELLE MINKO'O » donnent la même personne */
+  const normName = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/\s+/).filter(Boolean).sort().join(' ');
   const normCode = c => (c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/O/g, '0').replace(/I/g, '1');
   const showCode = c => c.slice(0, 4) + '-' + c.slice(4);
 
@@ -230,7 +231,9 @@
     for (const w of weeks) for (const p of w.people) {
       const k = normName(p.name);
       if (!byPerson.has(k)) byPerson.set(k, { name: p.name, weeks: [], balance: [] });
-      byPerson.get(k).weeks.push({ week: w.week, monday: w.monday, days: p.days });
+      const e = byPerson.get(k);
+      if (!e.weeks.length || w.monday > e.weeks[e.weeks.length - 1].monday) e.name = p.name;
+      e.weeks.push({ week: w.week, monday: w.monday, days: p.days });
     }
     const last = weeks.reduce((m, w) => w.monday > m ? w.monday : m, '');
     for (const w of allWeeks.filter(w => w.monday <= last).sort((a, b) => a.monday < b.monday ? -1 : 1)) for (const p of w.people) {
@@ -342,7 +345,22 @@
     </div>`;
   }
 
-  const api = { groupPeople, balanceHTML, sdur, readWorkbook, buildFile, openFile, personCode, normCode, showCode, normName, weekHTML, pickWeek, weekRange, esc, dur, localISO };
+  /* Horaire d'une semaine en texte simple, pour un mail */
+  function weekText(w, balance) {
+    const lines = w.days.map((d, i) => {
+      const segs = d.seg.map(([a, b]) => hm(a) + '-' + hm(b)).join(' et ');
+      const rays = [...new Set(d.seg.map(x => x[2]).filter(Boolean))].join(', ');
+      const codes = d.codes.map(c => CODES[c] || c).join(', ');
+      const txt = [segs + (rays ? ' (' + rays + ')' : ''), codes].filter(Boolean).join(' ; ') || 'repos';
+      return JOURS[i] + ' ' + dayLabel(d.d) + ' : ' + txt;
+    });
+    const total = w.days.reduce((t, d) => t + d.min, 0);
+    const b = (balance || []).find(x => x.monday === w.days[0].d);
+    return lines.join('\n') + '\n\nTotal de la semaine : ' + dur(total) +
+      (b ? '\nSolde d’heures fin de semaine : ' + sdur(b.solde) + (b.ecart != null ? ' (cette semaine : ' + sdur(b.ecart) + ')' : '') : '');
+  }
+
+  const api = { weekText, groupPeople, balanceHTML, sdur, readWorkbook, buildFile, openFile, personCode, normCode, showCode, normName, weekHTML, pickWeek, weekRange, esc, dur, localISO };
   g.Horaires = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

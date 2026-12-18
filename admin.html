@@ -27,6 +27,12 @@ section.step h2 i{font-style:normal;color:var(--red)}
 .ppl .nm{flex:1 1 9em;font-weight:600}
 .ppl code{font-size:18px;font-weight:700;letter-spacing:.06em;font-family:ui-monospace,Menlo,monospace}
 .ppl button,.ppl .btn{min-height:40px;padding:0 12px;font-size:14px}
+.ppl .nm small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.ppl li.old{opacity:.7}
+.mrow{display:flex;gap:8px;flex:1 1 100%}
+.mrow input{min-height:40px;padding:6px 12px;flex:1 1 auto}
+.mrow .btn{flex:none}
+.btn[aria-disabled=true]{opacity:.45;cursor:default}
 .ok{color:#2b7a2b;font-weight:600}
 details{margin-top:14px;background:var(--panel);border-radius:12px;padding:12px 14px}
 details summary{cursor:pointer;font-weight:600;min-height:28px}
@@ -70,7 +76,7 @@ details .row{margin-top:10px}
 
   <section class="step" id="pplBox" hidden>
     <h2><i>3</i>Les employés et leurs codes</h2>
-    <p class="note">Envoie son code à chaque personne une seule fois. Le lien ouvre directement son horaire.</p>
+    <p class="note">Tape l’adresse e-mail de chacun une fois : elle reste enregistrée sur cet appareil. « Envoyer par mail » ouvre ta messagerie avec l’horaire de la semaine en cours, le lien du site et son code : il ne reste qu’à appuyer sur Envoyer.</p>
     <div class="row"><div><label for="site">Adresse du site employés</label><input id="site" placeholder="https://…/index.html" inputmode="url"></div></div>
     <ul class="ppl" id="ppl"></ul>
   </section>
@@ -109,6 +115,7 @@ details .row{margin-top:10px}
   };
   const esc = Horaires.esc;
   let weeks = [], codes = new Map();
+  let mails = {}; try { mails = JSON.parse(ls.get('h-mails') || '{}') } catch {}
 
   /* 1. Clé */
   $('secret').value = ls.get('h-secret');
@@ -156,7 +163,10 @@ details .row{margin-top:10px}
   $('allW').onclick = () => setAll(true); $('noW').onclick = () => setAll(false);
   const chosen = () => { const s = new Set([...$('wlist').querySelectorAll('input:checked')].map(i => i.value)); return weeks.filter(w => s.has(w.name)); };
 
-  const people = () => [...Horaires.groupPeople(chosen(), weeks).values()];
+  /* Les personnes de la semaine la plus récente d'abord, les anciens ensuite */
+  const people = () => [...Horaires.groupPeople(chosen(), weeks).values()]
+    .map(p => ({ ...p, last: p.weeks.reduce((m, w) => w.monday > m.monday ? w : m) }))
+    .sort((a, b) => a.last.monday === b.last.monday ? a.name.localeCompare(b.name) : a.last.monday < b.last.monday ? 1 : -1);
 
   function refresh() {
     const any = chosen().length > 0;
@@ -175,11 +185,6 @@ details .row{margin-top:10px}
   $('site').value = ls.get('h-site') || siteDefault();
   $('site').addEventListener('change', () => { ls.set('h-site', $('site').value.trim()); refreshCodes(); });
   const linkFor = c => { const s = $('site').value.trim(); return s ? s.replace(/#.*$/, '') + '#code-' + c : ''; };
-  const msgFor = (p, c) => {
-    const link = linkFor(c);
-    return `Bonjour ${p.name.split(' ').filter(x => x !== x.toUpperCase()).join(' ') || p.name}, voici ton accès à l’horaire.\n` +
-      (link ? `Ouvre ce lien : ${link}\n` : '') + `Ton code personnel : ${Horaires.showCode(c)}\nNe le partage pas : il donne accès à ton horaire.`;
-  };
 
   async function refreshCodes() {
     if ($('pplBox').hidden) return;
@@ -190,16 +195,33 @@ details .row{margin-top:10px}
     for (const p of ps) codes.set(p.name, await Horaires.personCode(secret, p.name));
     $('ppl').innerHTML = ps.map((p, i) => {
       const c = codes.get(p.name);
-      return `<li><span class="nm">${esc(p.name)}</span><code>${Horaires.showCode(c)}</code>
-        <button class="alt" type="button" data-copy="${i}">Copier le message</button>
-        <a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msgFor(p, c))}">WhatsApp</a></li>`;
+      const old = p.last.monday !== ps[0].last.monday;
+      return `<li${old ? ' class="old"' : ''}><span class="nm">${esc(p.name)}${old ? `<small>dernier horaire : semaine ${esc(p.last.week)}</small>` : ''}</span><code>${Horaires.showCode(c)}</code>
+        <span class="mrow"><input type="email" data-mail="${i}" placeholder="adresse e-mail" autocomplete="off" inputmode="email" aria-label="E-mail de ${esc(p.name)}" value="${esc(mails[Horaires.normName(p.name)] || '')}">
+        <a class="btn" data-send="${i}" href="#" aria-disabled="true">Envoyer par mail</a></span></li>`;
     }).join('');
-    $('ppl').onclick = async e => {
-      const b = e.target.closest('[data-copy]'); if (!b) return;
-      const p = ps[+b.dataset.copy];
-      try { await navigator.clipboard.writeText(msgFor(p, codes.get(p.name))); b.textContent = 'Copié'; }
-      catch { b.textContent = 'Copie impossible'; }
-      setTimeout(() => b.textContent = 'Copier le message', 1800);
+    const mailLink = i => {
+      const p = ps[i], c = codes.get(p.name), to = (mails[Horaires.normName(p.name)] || '').trim();
+      const a = $('ppl').querySelector(`[data-send="${i}"]`);
+      const w = p.weeks[Horaires.pickWeek(p.weeks)];
+      const fn = p.name.split(' ').filter(x => x !== x.toUpperCase()).join(' ') || p.name;
+      const link = linkFor(c);
+      const body = `Bonjour ${fn},\n\nVoici ton horaire de la semaine ${w.week} (${Horaires.weekRange(w.monday)}) :\n\n${Horaires.weekText(w, p.balance)}\n\n` +
+        (link ? `Toutes tes semaines sur ton téléphone : ${link}\n` : '') + `Ton code personnel : ${Horaires.showCode(c)}`;
+      const ok = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(to);
+      a.setAttribute('aria-disabled', !ok);
+      a.href = ok ? `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent('Ton horaire, semaine ' + w.week)}&body=${encodeURIComponent(body)}` : '#';
+    };
+    ps.forEach((_, i) => mailLink(i));
+    $('ppl').oninput = e => {
+      const m = e.target.closest('[data-mail]'); if (!m) return;
+      const k = Horaires.normName(ps[+m.dataset.mail].name);
+      mails[k] = m.value.trim(); ls.set('h-mails', JSON.stringify(mails));
+      mailLink(+m.dataset.mail);
+    };
+    $('ppl').onclick = e => {
+      const s = e.target.closest('[data-send]');
+      if (s && s.getAttribute('aria-disabled') === 'true') { e.preventDefault(); s.closest('li').querySelector('input').focus(); return; }
     };
   }
 
