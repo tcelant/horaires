@@ -11,3 +11,6 @@ Fichiers à mettre en ligne ensemble : `index.html` (employés), `admin.html` (g
 ## Limites connues
 - Un code envoyé à la mauvaise personne donne accès à cet horaire. Pour couper tous les accès : nouvelle clé, puis renvoyer les codes.
 - Le solde d'heures et les heures de contrat ne sont pas montrés aux employés.
+
+## Logo
+Déposer le logo du magasin sous le nom `logo.png` à la racine du dépôt : il s'affiche en haut de la page employés. Sans ce fichier, seul le titre « Mon horaire » s'affiche.

@@ -360,7 +360,26 @@
       (b ? '\nSolde d’heures fin de semaine : ' + sdur(b.solde) + (b.ecart != null ? ' (cette semaine : ' + sdur(b.ecart) + ')' : '') : '');
   }
 
-  const api = { weekText, groupPeople, balanceHTML, sdur, readWorkbook, buildFile, openFile, personCode, normCode, showCode, normName, weekHTML, pickWeek, weekRange, esc, dur, localISO };
+  /* Prochain service à venir (aujourd'hui s'il n'est pas fini, sinon le suivant) */
+  function nextShift(weeks, now = new Date()) {
+    const today = localISO(now), nowMin = now.getHours() * 60 + now.getMinutes();
+    const tomorrow = localISO(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+    const days = weeks.flatMap(w => w.days.map((d, i) => ({ ...d, i }))).sort((a, b) => a.d < b.d ? -1 : 1);
+    const d = days.find(d => d.seg.length && (d.d > today || (d.d === today && Math.max(...d.seg.map(s => s[1])) > nowMin)));
+    if (!d) return null;
+    const when = d.d === today ? 'Aujourd’hui' : d.d === tomorrow ? 'Demain' : JOURS[d.i] + ' ' + dayLabel(d.d);
+    return { when, times: d.seg.map(([a, b]) => hm(a) + ' – ' + hm(b)), rays: [...new Set(d.seg.map(s => s[2]).filter(Boolean))], min: d.min };
+  }
+
+  function nextHTML(weeks, now) {
+    const n = nextShift(weeks, now);
+    if (!n) return '<span class="nl">Prochain service</span><p class="nn">Aucun autre service publié pour l’instant.</p>';
+    return `<span class="nl">Prochain service</span><strong class="nw">${esc(n.when)}</strong>
+      <div class="nt">${n.times.map(t => `<span>${t}</span>`).join('')}</div>
+      <div class="nr">${n.rays.map(r => `<span class="ray ${RAY_CLASS[r] || ''}">${esc(r)}</span>`).join('')}<span class="nd">${dur(n.min)}</span></div>`;
+  }
+
+  const api = { nextShift, nextHTML, weekText, groupPeople, balanceHTML, sdur, readWorkbook, buildFile, openFile, personCode, normCode, showCode, normName, weekHTML, pickWeek, weekRange, esc, dur, localISO };
   g.Horaires = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="top"><div class="in"><b>Mon horaire</b><button id="out" hidden>Changer de code</button></div></div>
+<div class="top"><div class="in"><span class="brand"><img class="logo" src="logo.png" alt="" onerror="this.remove()"><b>Mon horaire</b></span><button id="out" hidden>Changer de code</button></div></div>
 <main>
   <section class="login" id="login">
     <h1>Ton horaire, sur ton téléphone</h1>
@@ -26,7 +26,7 @@
     </form>
   </section>
   <section id="view" hidden>
-    <div class="hello"><h1 id="hi"></h1><p id="sub"></p></div>
+    <div class="hero"><div class="hin"><h1 id="hi"></h1><p id="sub"></p><div class="next" id="next"></div></div></div>
     <div class="tabs" id="tabs" role="group" aria-label="Semaines"></div>
     <div id="week"></div>
     <p class="note upd" id="upd"></p>
@@ -57,12 +57,13 @@
 
   function show() {
     $('login').hidden = true; $('view').hidden = false; $('out').hidden = false;
-    $('hi').textContent = 'Bonjour ' + firstName(data.name);
+    $('hi').textContent = (new Date().getHours() >= 18 ? 'Bonsoir ' : 'Bonjour ') + firstName(data.name);
     const weeks = data.weeks.map(w => ({ ...w, days: w.days }));
     cur = Horaires.pickWeek(weeks);
     $('sub').textContent = weeks.length > 1 ? 'Touche un onglet pour voir une autre semaine.' : 'Voici ta semaine.';
     $('tabs').innerHTML = weeks.map((w, i) => `<button type="button" data-i="${i}">Sem. ${Horaires.esc(w.week)}<small>${Horaires.esc(Horaires.weekRange(w.monday).replace(/^du /, '').replace(' au ', ' – '))}</small></button>`).join('');
     $('tabs').hidden = weeks.length < 2;
+    $('next').innerHTML = Horaires.nextHTML(weeks);
     drawWeek(weeks);
     const d = new Date(file.updated);
     $('upd').textContent = 'Horaire mis à jour le ' + d.toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' }) + ' à ' + d.toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' }) + '. En cas de doute, demande à ton responsable.';
@@ -74,8 +75,6 @@
     const tb = $('tabs').children[cur];
     if (tb) $('tabs').scrollLeft = tb.offsetLeft - $('tabs').offsetLeft - ($('tabs').clientWidth - tb.offsetWidth) / 2;
     $('week').innerHTML = Horaires.balanceHTML(data.balance, weeks[cur].monday) + Horaires.weekHTML(weeks[cur]);
-    const t = document.querySelector('.day.today');
-    if (t) t.scrollIntoView({ block: 'center' });
   }
 
   async function tryCode(raw, quiet) {
