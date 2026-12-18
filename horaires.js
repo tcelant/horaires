@@ -369,17 +369,13 @@
     const d = days.find(d => d.seg.length && (d.d > today || (d.d === today && Math.max(...d.seg.map(s => s[1])) > nowMin)));
     if (!d) return null;
     const when = d.d === today ? 'Aujourd’hui' : d.d === tomorrow ? 'Demain' : JOURS[d.i] + ' ' + dayLabel(d.d);
-    const [y, mo, da] = d.d.split('-').map(Number);
-    const startAt = new Date(y, mo - 1, da, 0, Math.min(...d.seg.map(s => s[0])));
-    const left = Math.round((startAt - now) / 60000);
-    const inTxt = left <= 0 ? 'en cours' : left < 60 ? 'dans ' + left + ' min' : left < 2880 ? 'dans ' + Math.round(left / 60) + ' h' : 'dans ' + Math.floor(left / 1440) + ' jours';
-    return { when, inTxt, times: d.seg.map(([a, b]) => hm(a) + ' – ' + hm(b)), rays: [...new Set(d.seg.map(s => s[2]).filter(Boolean))], min: d.min };
+    return { when, times: d.seg.map(([a, b]) => hm(a) + ' – ' + hm(b)), rays: [...new Set(d.seg.map(s => s[2]).filter(Boolean))], min: d.min };
   }
 
   function nextHTML(weeks, now) {
     const n = nextShift(weeks, now);
     if (!n) return '<span class="nl">Prochain service</span><p class="nn">Aucun autre service publié pour l’instant.</p>';
-    return `<span class="nl"><span>Prochain service</span><span>${esc(n.inTxt)}</span></span><strong class="nw">${esc(n.when)}</strong>
+    return `<span class="nl">Prochain service</span><strong class="nw">${esc(n.when)}</strong>
       <div class="nt">${n.times.map(t => `<span>${t}</span>`).join('')}</div>
       <div class="nr">${n.rays.map(r => `<span class="ray ${RAY_CLASS[r] || ''}">${esc(r)}</span>`).join('')}<span class="nd">${dur(n.min)}</span></div>`;
   }
