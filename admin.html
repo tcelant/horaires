@@ -91,7 +91,7 @@ details .row{margin-top:10px}
     <div class="pv" id="pv"></div>
   </section>
 
-  <section class="step" id="pubBox" hidden>
+  <section class="step" id="pubBox">
     <h2><i>5</i>Mettre en ligne</h2>
     <div class="row">
       <button id="pub" type="button">Publier l’horaire</button>
@@ -158,24 +158,34 @@ details .row{margin-top:10px}
   drop.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); });
   $('xl').addEventListener('change', e => { if (e.target.files[0]) readFile(e.target.files[0]); });
 
+  /* Le dernier fichier importé reste sur cet appareil : la page s'ouvre directement dessus, sans réimporter */
+  const SAVE = 'h-last-file';
+  function save(label) {
+    try { localStorage.setItem(SAVE, JSON.stringify({ label, at: Date.now(), weeks, checked: chosen().map(w => w.name) })); } catch {}
+  }
+  function showWeeks(label, checked) {
+    const pre = new Set(checked || weeks.map(w => w.name));
+    $('dropT').textContent = label;
+    $('dropS').textContent = weeks.length + ' semaines. Toucher pour importer un nouveau fichier';
+    $('wlist').innerHTML = weeks.slice().reverse().map(w =>
+      `<label><input type="checkbox" value="${esc(w.name)}" ${pre.has(w.name) ? 'checked' : ''}> Semaine ${esc(w.week)}, ${esc(Horaires.weekRange(w.monday))} <span class="note">(${w.people.length} pers.)</span></label>`).join('');
+    $('weeksBox').hidden = false;
+    refresh();
+  }
   async function readFile(f) {
     $('xlMsg').textContent = ''; $('dropT').textContent = 'Lecture de ' + f.name + '…';
     try {
       weeks = (await Horaires.readWorkbook(await f.arrayBuffer())).filter(w => w.filled);
       if (!weeks.length) throw new Error('Aucun onglet de semaine rempli trouvé (onglets nommés 1 à 52).');
-      $('dropT').textContent = f.name; $('dropS').textContent = weeks.length + ' semaines trouvées. Choisir un autre fichier';
-      const pre = new Set(weeks.map(w => w.name));
-      $('wlist').innerHTML = weeks.slice().reverse().map(w =>
-        `<label><input type="checkbox" value="${esc(w.name)}" ${pre.has(w.name) ? 'checked' : ''}> Semaine ${esc(w.week)}, ${esc(Horaires.weekRange(w.monday))} <span class="note">(${w.people.length} pers.)</span></label>`).join('');
-      $('weeksBox').hidden = false;
-      refresh();
+      showWeeks(f.name);
+      save(f.name);
     } catch (e) {
       $('dropT').textContent = 'Choisir le fichier horaires (.xlsm)';
       $('xlMsg').textContent = e.message || 'Fichier illisible.';
     }
   }
-  $('wlist').addEventListener('change', refresh);
-  const setAll = v => { $('wlist').querySelectorAll('input').forEach(i => i.checked = v); refresh(); };
+  $('wlist').addEventListener('change', () => { refresh(); save($('dropT').textContent); });
+  const setAll = v => { $('wlist').querySelectorAll('input').forEach(i => i.checked = v); refresh(); save($('dropT').textContent); };
   $('allW').onclick = () => setAll(true); $('noW').onclick = () => setAll(false);
   const chosen = () => { const s = new Set([...$('wlist').querySelectorAll('input:checked')].map(i => i.value)); return weeks.filter(w => s.has(w.name)); };
 
@@ -186,7 +196,7 @@ details .row{margin-top:10px}
 
   function refresh() {
     const any = chosen().length > 0;
-    $('pplBox').hidden = $('pvBox').hidden = $('pubBox').hidden = !any;
+    $('pplBox').hidden = $('pvBox').hidden = !any;
     if (!any) return;
     const ps = people();
     const prev = $('who').value;
@@ -307,6 +317,7 @@ details .row{margin-top:10px}
   $('sendNow').onclick = sendAll;
 
   async function build() {
+    if (!chosen().length) throw new Error('Importe d’abord ton fichier Excel (étape 2) et coche au moins une semaine.');
     const secret = $('secret').value.trim();
     if (!secret) throw new Error('Il manque ta clé de gérant (étape 1).');
     const w = chosen();
@@ -324,6 +335,15 @@ details .row{margin-top:10px}
       $('pubMsg').textContent = 'Fichier horaires.json prêt. Mets-le à côté de la page employés sur ton hébergement.';
     } catch (e) { $('pubMsg').textContent = e.message; }
   };
+
+  try {
+    const last = JSON.parse(localStorage.getItem(SAVE) || 'null');
+    if (last && last.weeks && last.weeks.length) {
+      weeks = last.weeks;
+      const d = new Date(last.at);
+      showWeeks(last.label + ' (importé le ' + d.toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' }) + ')', last.checked);
+    }
+  } catch {}
 
   $('pub').onclick = async () => {
     const repo = ($('repo').value || ls.get('h-repo')).trim(), token = ($('ghToken').value || ls.get('h-token')).trim();
