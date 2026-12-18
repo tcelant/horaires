@@ -7,10 +7,11 @@
 <meta name="claude:search" content="Espace gérant d'un site d'horaires : on dépose le fichier Excel des horaires, la page découpe chaque ligne par employé, donne à chacun un code personnel et publie l'horaire chiffré. Aperçu de l'horaire de chaque employé, messages WhatsApp avec le code. Outil de planning d'équipe.">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
 <link rel="stylesheet" href="style.css">
 <style>
-section.step{border-top:2px solid var(--ink);padding:18px 0 22px}
+section.step{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:18px;margin:14px 0}
+.hello{padding:10px 0 4px}.hello p{color:var(--mute)}
 section.step h2{display:flex;gap:10px;align-items:baseline}
 section.step h2 i{font-style:normal;color:var(--red)}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
@@ -29,6 +30,9 @@ section.step h2 i{font-style:normal;color:var(--red)}
 .ppl button,.ppl .btn{min-height:40px;padding:0 12px;font-size:14px}
 .ppl .nm small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
 .ppl li.old{opacity:.7}
+#mailMsg{color:var(--ink);font-weight:500}
+.chk{display:flex;gap:10px;align-items:center;font-weight:600;margin:14px 0 0;min-height:44px}
+.chk input{width:22px;height:22px;min-height:22px;flex:none;accent-color:var(--slate)}
 .mrow{display:flex;gap:8px;flex:1 1 100%}
 .mrow input{min-height:40px;padding:6px 12px;flex:1 1 auto}
 .mrow .btn{flex:none}
@@ -37,11 +41,11 @@ section.step h2 i{font-style:normal;color:var(--red)}
 details{margin-top:14px;background:var(--panel);border-radius:12px;padding:12px 14px}
 details summary{cursor:pointer;font-weight:600;min-height:28px}
 details .row{margin-top:10px}
-.pv{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 16px 12px;margin-top:12px}
+.pv{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:6px 16px 12px;margin-top:12px}
 </style>
 </head>
 <body>
-<div class="top"><div class="in"><b>Horaires, espace gérant</b></div></div>
+<header class="bar"><div class="in"><span class="brand"><span class="mark" aria-hidden="true"><i></i></span>Espace gérant</span></div></header>
 <main>
   <div class="hello">
     <h1>Publier l’horaire de la semaine</h1>
@@ -76,7 +80,7 @@ details .row{margin-top:10px}
 
   <section class="step" id="pplBox" hidden>
     <h2><i>3</i>Les employés et leurs codes</h2>
-    <p class="note">Tape l’adresse e-mail de chacun une fois : elle reste enregistrée sur cet appareil. « Envoyer par mail » ouvre ta messagerie avec l’horaire de la semaine en cours, le lien du site et son code : il ne reste qu’à appuyer sur Envoyer.</p>
+    <p class="note">Tape l’adresse e-mail de chacun une fois : elle reste enregistrée sur cet appareil. « Envoyer par mail » ouvre ta messagerie avec l’horaire de la dernière semaine cochée, le lien du site et son code : il ne reste qu’à appuyer sur Envoyer.</p>
     <div class="row"><div><label for="site">Adresse du site employés</label><input id="site" placeholder="https://…/index.html" inputmode="url"></div></div>
     <ul class="ppl" id="ppl"></ul>
   </section>
@@ -93,7 +97,9 @@ details .row{margin-top:10px}
       <button id="pub" type="button">Publier l’horaire</button>
       <button class="alt" id="dl" type="button">Télécharger horaires.json</button>
     </div>
+    <label class="chk"><input type="checkbox" id="notify"> Prévenir par mail les employés après la publication</label>
     <p class="msg" id="pubMsg" role="status"></p>
+    <p class="msg" id="mailMsg" role="status"></p>
     <details id="ghBox">
       <summary>Réglages de publication (GitHub)</summary>
       <p class="note">À remplir une seule fois. Le jeton reste uniquement sur cet appareil.</p>
@@ -102,6 +108,16 @@ details .row{margin-top:10px}
         <div><label for="ghToken">Jeton d’accès GitHub</label><input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…"></div>
       </div>
       <div class="row"><button class="alt" id="saveGh" type="button">Enregistrer</button></div>
+    </details>
+    <details id="ejBox">
+      <summary>Réglages des mails automatiques (EmailJS)</summary>
+      <p class="note">À remplir une seule fois. Les mails partent de l’adresse du magasin reliée à EmailJS, jamais de ton adresse perso. Seules les personnes qui ont un horaire dans la dernière semaine cochée et une adresse e-mail (étape 3) reçoivent un mail.</p>
+      <div class="row">
+        <div><label for="ejService">Service ID</label><input id="ejService" placeholder="service_…" autocapitalize="off" spellcheck="false"></div>
+        <div><label for="ejTemplate">Template ID</label><input id="ejTemplate" placeholder="template_…" autocapitalize="off" spellcheck="false"></div>
+        <div><label for="ejKey">Public Key</label><input id="ejKey" autocapitalize="off" spellcheck="false" autocomplete="off"></div>
+      </div>
+      <div class="row"><button class="alt" id="saveEj" type="button">Enregistrer</button><button class="alt" id="sendNow" type="button">Envoyer les mails maintenant</button></div>
     </details>
   </section>
 </main>
@@ -186,6 +202,18 @@ details .row{margin-top:10px}
   $('site').addEventListener('change', () => { ls.set('h-site', $('site').value.trim()); refreshCodes(); });
   const linkFor = c => { const s = $('site').value.trim(); return s ? s.replace(/#.*$/, '') + '#code-' + c : ''; };
 
+  const validMail = to => /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(to);
+  /* Le mail d'une personne : son horaire de la dernière semaine cochée, solde, lien et code */
+  function mailFor(p) {
+    const c = codes.get(p.name), to = (mails[Horaires.normName(p.name)] || '').trim();
+    const w = p.last;
+    const fn = p.name.split(' ').filter(x => x !== x.toUpperCase()).join(' ') || p.name;
+    const link = linkFor(c);
+    const body = `Bonjour ${fn},\n\nTon horaire de la semaine ${w.week} (${Horaires.weekRange(w.monday)}) est prêt :\n\n${Horaires.weekText(w, p.balance)}\n\n` +
+      (link ? `Toutes tes semaines sur ton téléphone : ${link}\n` : '') + `Ton code personnel : ${Horaires.showCode(c)}`;
+    return { to, ok: validMail(to) && !!c, name: p.name, fn, subject: 'Ton horaire, semaine ' + w.week, body, link };
+  }
+
   async function refreshCodes() {
     if ($('pplBox').hidden) return;
     const secret = $('secret').value.trim();
@@ -201,16 +229,10 @@ details .row{margin-top:10px}
         <a class="btn" data-send="${i}" href="#" aria-disabled="true">Envoyer par mail</a></span></li>`;
     }).join('');
     const mailLink = i => {
-      const p = ps[i], c = codes.get(p.name), to = (mails[Horaires.normName(p.name)] || '').trim();
+      const m = mailFor(ps[i]);
       const a = $('ppl').querySelector(`[data-send="${i}"]`);
-      const w = p.weeks[Horaires.pickWeek(p.weeks)];
-      const fn = p.name.split(' ').filter(x => x !== x.toUpperCase()).join(' ') || p.name;
-      const link = linkFor(c);
-      const body = `Bonjour ${fn},\n\nVoici ton horaire de la semaine ${w.week} (${Horaires.weekRange(w.monday)}) :\n\n${Horaires.weekText(w, p.balance)}\n\n` +
-        (link ? `Toutes tes semaines sur ton téléphone : ${link}\n` : '') + `Ton code personnel : ${Horaires.showCode(c)}`;
-      const ok = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(to);
-      a.setAttribute('aria-disabled', !ok);
-      a.href = ok ? `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent('Ton horaire, semaine ' + w.week)}&body=${encodeURIComponent(body)}` : '#';
+      a.setAttribute('aria-disabled', !m.ok);
+      a.href = m.ok ? `mailto:${encodeURIComponent(m.to)}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}` : '#';
     };
     ps.forEach((_, i) => mailLink(i));
     $('ppl').oninput = e => {
@@ -238,6 +260,51 @@ details .row{margin-top:10px}
   $('ghToken').value = ls.get('h-token');
   $('saveGh').onclick = () => { ls.set('h-repo', $('repo').value.trim()); ls.set('h-token', $('ghToken').value.trim()); $('pubMsg').textContent = 'Réglages enregistrés sur cet appareil.'; };
   if (!ls.get('h-repo')) $('ghBox').open = true;
+
+  const ej = { service: 'h-ej-service', template: 'h-ej-template', key: 'h-ej-key' };
+  $('ejService').value = ls.get(ej.service); $('ejTemplate').value = ls.get(ej.template); $('ejKey').value = ls.get(ej.key);
+  const ejReady = () => ls.get(ej.service) && ls.get(ej.template) && ls.get(ej.key);
+  $('notify').checked = !!ejReady() && ls.get('h-notify') !== '0';
+  $('notify').onchange = () => { ls.set('h-notify', $('notify').checked ? '1' : '0'); if ($('notify').checked && !ejReady()) $('ejBox').open = true; };
+  $('saveEj').onclick = () => {
+    ls.set(ej.service, $('ejService').value.trim()); ls.set(ej.template, $('ejTemplate').value.trim()); ls.set(ej.key, $('ejKey').value.trim());
+    $('mailMsg').textContent = ejReady() ? 'Réglages des mails enregistrés sur cet appareil.' : 'Il manque un des trois champs.';
+    if (ejReady()) { $('notify').checked = true; ls.set('h-notify', '1'); }
+  };
+  const html = t => esc(t).replace(/https?:\/\/\S+/g, u => `<a href="${u}">${u}</a>`).replace(/\n/g, '<br>');
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  async function sendAll() {
+    if (!ejReady()) { $('ejBox').open = true; $('mailMsg').textContent = 'Remplis d’abord les réglages des mails automatiques ci-dessous.'; return; }
+    await refreshCodes();
+    const ps = people(); if (!ps.length) return;
+    const latest = ps[0].last.monday;
+    const current = ps.filter(p => p.last.monday === latest);
+    const list = current.map(mailFor).filter(m => m.ok);
+    const noMail = current.length - list.length;
+    if (!list.length) { $('mailMsg').textContent = 'Aucune adresse e-mail remplie (étape 3) : aucun mail envoyé.'; return; }
+    const fails = [];
+    $('sendNow').disabled = true;
+    for (let i = 0; i < list.length; i++) {
+      const m = list[i];
+      $('mailMsg').textContent = `Envoi des mails… ${i + 1} sur ${list.length}`;
+      try {
+        const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ service_id: ls.get(ej.service), template_id: ls.get(ej.template), user_id: ls.get(ej.key),
+            template_params: { to_email: m.to, to_name: m.fn, subject: m.subject, message: html(m.body), site_link: m.link } })
+        });
+        if (!r.ok) fails.push(m.name + ' (' + (await r.text()).slice(0, 80) + ')');
+      } catch { fails.push(m.name + ' (connexion impossible)'); }
+      if (i < list.length - 1) await wait(1100);
+    }
+    $('sendNow').disabled = false;
+    const sent = list.length - fails.length;
+    $('mailMsg').innerHTML = `<span class="ok">${sent} mail${sent > 1 ? 's' : ''} envoyé${sent > 1 ? 's' : ''}.</span>` +
+      (fails.length ? ' Échec pour : ' + esc(fails.join(', ')) + '.' : '') +
+      (noMail ? ` ${noMail} personne${noMail > 1 ? 's' : ''} sans adresse e-mail.` : '');
+  }
+  $('sendNow').onclick = sendAll;
 
   async function build() {
     const secret = $('secret').value.trim();
@@ -274,6 +341,7 @@ details .row{margin-top:10px}
       const r = await fetch(url, { method: 'PUT', headers: h, body: JSON.stringify({ message: 'Horaire semaines ' + chosen().map(w => w.week).join(', '), content: btoa(bin), sha }) });
       if (!r.ok) throw new Error(r.status === 401 || r.status === 403 || r.status === 404 ? 'GitHub a refusé l’envoi : vérifie le dépôt et le jeton.' : 'Erreur GitHub ' + r.status + '.');
       $('pubMsg').innerHTML = '<span class="ok">Horaire publié.</span> Les employés le voient d’ici une minute environ.';
+      if ($('notify').checked) await sendAll();
     } catch (e) {
       $('pubMsg').textContent = e.message === 'Failed to fetch' ? 'Connexion à GitHub impossible depuis cette page.' : e.message;
     } finally { $('pub').disabled = false; }

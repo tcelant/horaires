@@ -4,21 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mon horaire</title>
-<meta name="claude:search" content="Page mobile où un employé tape son code personnel pour voir son horaire de travail de la semaine, jour par jour, avec les heures, le rayon et les congés. Chaque employé ne voit que son propre horaire. Style planning ou agenda de magasin.">
-<meta name="theme-color" content="#e3120b">
+<meta name="claude:search" content="Application mobile où un employé tape son code personnel pour voir son horaire de travail : prochain service, semaines en onglets, jours avec heures et rayon, solde d'heures et son évolution. Chaque employé ne voit que son propre horaire. Style application de planning moderne, verte.">
+<meta name="theme-color" content="#0a7a3e">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Mon horaire">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="top"><div class="in"><span class="brand"><img class="logo" src="logo.png" alt="" onerror="this.remove()"><b>Mon horaire</b></span><button id="out" hidden>Changer de code</button></div></div>
+<header class="bar"><div class="in">
+  <span class="brand"><img class="logo" src="logo.png" alt="" onerror="this.remove()"><span class="mark" aria-hidden="true"><i></i></span>Mon horaire</span>
+  <div class="me" id="me" hidden>
+    <button class="avatar" id="av" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Mon compte"></button>
+    <div class="menu" id="menu" hidden><button id="out" type="button">Changer de code</button></div>
+  </div>
+</div></header>
 <main>
   <section class="login" id="login">
-    <h1>Ton horaire, sur ton téléphone</h1>
-    <p class="note">Tape le code personnel que tu as reçu. Il reste enregistré sur ce téléphone, tu ne devras le taper qu’une fois.</p>
-    <form id="f" autocomplete="off">
+    <h1>Ton horaire, toujours dans ta poche</h1>
+    <p>Tape le code personnel que tu as reçu. Ton téléphone s’en souviendra.</p>
+    <form class="card" id="f" autocomplete="off">
       <label for="code">Ton code</label>
       <input id="code" name="horaire-code" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" maxlength="12">
       <button id="go" type="submit">Voir mon horaire</button>
@@ -26,8 +37,16 @@
     </form>
   </section>
   <section id="view" hidden>
-    <div class="hero"><div class="hin"><h1 id="hi"></h1><p id="sub"></p><div class="next" id="next"></div></div></div>
-    <div class="tabs" id="tabs" role="group" aria-label="Semaines"></div>
+    <div class="hero">
+      <p class="date" id="today"></p>
+      <h1 id="hi"></h1>
+      <div class="next" id="next"></div>
+    </div>
+    <nav class="weeks" id="weeks" aria-label="Semaines">
+      <button class="arrow" id="prev" type="button" aria-label="Semaine précédente">‹</button>
+      <div class="tabs" id="tabs"></div>
+      <button class="arrow" id="nextw" type="button" aria-label="Semaine suivante">›</button>
+    </nav>
     <div id="week"></div>
     <p class="note upd" id="upd"></p>
   </section>
@@ -36,14 +55,14 @@
 <script>
 {
   const $ = id => document.getElementById(id);
+  const H = Horaires;
   const store = {
     get() { try { return localStorage.getItem('horaire-code') } catch { return null } },
     set(v) { try { v ? localStorage.setItem('horaire-code', v) : localStorage.removeItem('horaire-code') } catch {} }
   };
-  let file = null, data = null, cur = 0;
+  let file = null, data = null, weeks = [], cur = 0;
 
   async function load() {
-    if (file) return file;
     const r = await fetch('horaires.json?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) throw new Error('fichier');
     return file = await r.json();
@@ -52,39 +71,63 @@
   function firstName(n) {
     const parts = n.split(' ');
     const low = parts.filter(p => p !== p.toUpperCase());
-    return (low.length ? low.join(' ') : parts[parts.length - 1]);
+    return low.length ? low.join(' ') : parts[parts.length - 1];
   }
 
   function show() {
-    $('login').hidden = true; $('view').hidden = false; $('out').hidden = false;
-    $('hi').textContent = (new Date().getHours() >= 18 ? 'Bonsoir ' : 'Bonjour ') + firstName(data.name);
-    const weeks = data.weeks.map(w => ({ ...w, days: w.days }));
-    cur = Horaires.pickWeek(weeks);
-    $('sub').textContent = weeks.length > 1 ? 'Touche un onglet pour voir une autre semaine.' : 'Voici ta semaine.';
-    $('tabs').innerHTML = weeks.map((w, i) => `<button type="button" data-i="${i}">Sem. ${Horaires.esc(w.week)}<small>${Horaires.esc(Horaires.weekRange(w.monday).replace(/^du /, '').replace(' au ', ' – '))}</small></button>`).join('');
-    $('tabs').hidden = weeks.length < 2;
-    $('next').innerHTML = Horaires.nextHTML(weeks);
-    drawWeek(weeks);
+    $('login').hidden = true; $('view').hidden = false; $('me').hidden = false;
+    const fn = firstName(data.name);
+    $('av').textContent = fn.slice(0, 1).toUpperCase() + (data.name.split(' ')[0] !== fn ? data.name.slice(0, 1).toUpperCase() : '');
+    const now = new Date();
+    const td = now.toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' });
+    $('today').textContent = td.charAt(0).toUpperCase() + td.slice(1);
+    $('hi').textContent = (now.getHours() >= 18 ? 'Bonsoir ' : 'Bonjour ') + fn;
+    weeks = data.weeks.slice().sort((a, b) => a.monday < b.monday ? -1 : 1);
+    cur = H.pickWeek(weeks);
+    const thisWeek = H.pickWeek(weeks);
+    $('tabs').innerHTML = weeks.map((w, i) =>
+      `<button type="button" data-i="${i}"${i === thisWeek ? ' class="cw"' : ''}>Sem. ${H.esc(w.week)}<small>${H.esc(H.weekRange(w.monday).replace(/^du /, '').replace(' au ', ' – '))}</small></button>`).join('');
+    $('weeks').hidden = weeks.length < 2;
+    $('next').innerHTML = H.nextHTML(weeks);
+    drawWeek(true);
     const d = new Date(file.updated);
-    $('upd').textContent = 'Horaire mis à jour le ' + d.toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' }) + ' à ' + d.toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' }) + '. En cas de doute, demande à ton responsable.';
-    $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { cur = +b.dataset.i; drawWeek(weeks); } };
+    $('upd').textContent = 'Mis à jour le ' + d.toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' }) + ' à ' + d.toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' }) + '. En cas de doute, demande à ton responsable.';
   }
 
-  function drawWeek(weeks) {
-    for (const b of $('tabs').children) b.setAttribute('aria-pressed', +b.dataset.i === cur);
-    const tb = $('tabs').children[cur];
-    if (tb) $('tabs').scrollLeft = tb.offsetLeft - $('tabs').offsetLeft - ($('tabs').clientWidth - tb.offsetWidth) / 2;
-    $('week').innerHTML = Horaires.balanceHTML(data.balance, weeks[cur].monday) + Horaires.weekHTML(weeks[cur]);
+  /* Place l'onglet choisi au milieu de la rangée, sans jamais cacher les autres */
+  function centerTab(instant) {
+    const tabs = $('tabs'), b = tabs.children[cur];
+    if (!b) return;
+    const tr = tabs.getBoundingClientRect(), br = b.getBoundingClientRect();
+    const target = tabs.scrollLeft + (br.left - tr.left) - (tr.width - br.width) / 2;
+    tabs.scrollTo({ left: Math.max(0, target), behavior: instant ? 'instant' : 'smooth' });
   }
+
+  function drawWeek(instant) {
+    for (const b of $('tabs').children) b.setAttribute('aria-pressed', +b.dataset.i === cur);
+    $('prev').disabled = cur === 0; $('nextw').disabled = cur === weeks.length - 1;
+    $('week').innerHTML = H.balanceHTML(data.balance, weeks[cur].monday) + H.weekHTML(weeks[cur]);
+    centerTab(instant);
+  }
+  const go = i => { if (i >= 0 && i < weeks.length && i !== cur) { cur = i; drawWeek(); } };
+  $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); };
+  $('prev').onclick = () => go(cur - 1);
+  $('nextw').onclick = () => go(cur + 1);
+  addEventListener('keydown', e => { if ($('view').hidden || /input|select/i.test(document.activeElement.tagName)) return; if (e.key === 'ArrowLeft') go(cur - 1); if (e.key === 'ArrowRight') go(cur + 1); });
+  addEventListener('resize', () => centerTab(true));
+  document.fonts && document.fonts.ready.then(() => data && centerTab(true));
+
+  $('av').onclick = e => { e.stopPropagation(); const m = $('menu'); m.hidden = !m.hidden; $('av').setAttribute('aria-expanded', !m.hidden); };
+  document.addEventListener('click', () => { $('menu').hidden = true; $('av').setAttribute('aria-expanded', 'false'); });
 
   async function tryCode(raw, quiet) {
     $('err').textContent = '';
     $('go').disabled = true; $('go').textContent = 'Ouverture…';
     try {
       const f = await load();
-      const r = await Horaires.openFile(f, raw);
+      const r = await H.openFile(f, raw);
       if (r.error) {
-        if (!quiet) $('err').textContent = r.error === 'format' ? 'Le code a 8 caractères, par exemple AB2C-D3EF.' : 'Code inconnu, ou tu n’as pas d’horaire cette semaine. Vérifie le code ou demande-le à ton responsable.';
+        if (!quiet) $('err').textContent = r.error === 'format' ? 'Le code a 8 caractères, par exemple AB2C-D3EF.' : 'Code inconnu, ou pas d’horaire publié pour toi. Vérifie le code ou demande-le à ton responsable.';
         if (quiet) store.set(null);
         return;
       }
@@ -96,15 +139,20 @@
 
   $('f').addEventListener('submit', e => { e.preventDefault(); tryCode($('code').value); });
   $('code').addEventListener('input', e => {
-    const c = Horaires.normCode(e.target.value).slice(0, 8);
+    const c = H.normCode(e.target.value).slice(0, 8);
     e.target.value = c.length > 4 ? c.slice(0, 4) + '-' + c.slice(4) : c;
   });
-  $('out').onclick = () => { store.set(null); data = null; $('view').hidden = true; $('login').hidden = false; $('out').hidden = true; $('code').value = ''; $('code').focus(); };
+  $('out').onclick = () => { store.set(null); data = null; $('view').hidden = true; $('login').hidden = false; $('me').hidden = true; $('menu').hidden = true; $('code').value = ''; $('code').focus(); };
+
+  /* Revenir sur l'appli après quelques heures : on recharge l'horaire */
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && data && store.get()) tryCode(store.get(), true); });
 
   const fromLink = (location.hash.match(/^#code-([A-Za-z0-9]{8})$/) || [])[1];
   if (fromLink) history.replaceState(null, '', location.pathname + location.search);
   const saved = fromLink || store.get();
-  if (saved) { $('code').value = Horaires.showCode(Horaires.normCode(saved)); tryCode(saved, !fromLink); }
+  if (saved) { $('code').value = H.showCode(H.normCode(saved)); tryCode(saved, !fromLink); }
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 </script>
 </body>

@@ -311,11 +311,12 @@
         `<div class="seg"><span class="t">${hm(a)} – ${hm(b)}</span>${one ? '' : pill(r)}</div>`).join('') +
         (one && rays[0] ? `<div class="seg">${pill(rays[0])}</div>` : '');
       const body = segs || codes ? segs + (codes ? `<div class="codes">${codes}</div>` : '') : '<div class="off">Repos</div>';
-      return `<li class="day${isToday ? ' today' : ''}${past ? ' past' : ''}${!d.seg.length ? ' free' : ''}">
-        <div class="dh"><span class="dn">${JOURS[i]}</span><span class="dd">${dayLabel(d.d)}</span>${isToday ? '<span class="now">Aujourd’hui</span>' : ''}${d.min ? `<span class="dm">${dur(d.min)}</span>` : ''}</div>
-        <div class="db">${body}</div></li>`;
+      return `<li class="day${isToday ? ' today' : ''}${past ? ' past' : ''}${!d.seg.length ? ' free' : ''}" data-d="${d.d}">
+        <div class="dh"><span class="dn">${JOURS[i].slice(0, 3)}</span><span class="dd">${+d.d.slice(8)}</span></div>
+        <div class="db">${isToday ? '<span class="now">Aujourd’hui</span>' : ''}${body}</div>
+        <div class="dm">${d.min ? dur(d.min) : ''}</div></li>`;
     }).join('');
-    return `<div class="wk-sum"><span>Semaine ${esc(w.week)}, ${weekRange(w.days[0].d)}</span><strong>${dur(total)} au total</strong></div><ol class="days">${days}</ol>`;
+    return `<div class="wk-sum"><span>Semaine ${esc(w.week)}, ${weekRange(w.days[0].d)}</span><strong>${dur(total)}</strong></div><ol class="days">${days}</ol>`;
   }
 
   const sdur = m => (m > 0 ? '+' : m < 0 ? '−' : '') + dur(Math.abs(m));
@@ -368,13 +369,17 @@
     const d = days.find(d => d.seg.length && (d.d > today || (d.d === today && Math.max(...d.seg.map(s => s[1])) > nowMin)));
     if (!d) return null;
     const when = d.d === today ? 'Aujourd’hui' : d.d === tomorrow ? 'Demain' : JOURS[d.i] + ' ' + dayLabel(d.d);
-    return { when, times: d.seg.map(([a, b]) => hm(a) + ' – ' + hm(b)), rays: [...new Set(d.seg.map(s => s[2]).filter(Boolean))], min: d.min };
+    const [y, mo, da] = d.d.split('-').map(Number);
+    const startAt = new Date(y, mo - 1, da, 0, Math.min(...d.seg.map(s => s[0])));
+    const left = Math.round((startAt - now) / 60000);
+    const inTxt = left <= 0 ? 'en cours' : left < 60 ? 'dans ' + left + ' min' : left < 2880 ? 'dans ' + Math.round(left / 60) + ' h' : 'dans ' + Math.floor(left / 1440) + ' jours';
+    return { when, inTxt, times: d.seg.map(([a, b]) => hm(a) + ' – ' + hm(b)), rays: [...new Set(d.seg.map(s => s[2]).filter(Boolean))], min: d.min };
   }
 
   function nextHTML(weeks, now) {
     const n = nextShift(weeks, now);
     if (!n) return '<span class="nl">Prochain service</span><p class="nn">Aucun autre service publié pour l’instant.</p>';
-    return `<span class="nl">Prochain service</span><strong class="nw">${esc(n.when)}</strong>
+    return `<span class="nl"><span>Prochain service</span><span>${esc(n.inTxt)}</span></span><strong class="nw">${esc(n.when)}</strong>
       <div class="nt">${n.times.map(t => `<span>${t}</span>`).join('')}</div>
       <div class="nr">${n.rays.map(r => `<span class="ray ${RAY_CLASS[r] || ''}">${esc(r)}</span>`).join('')}<span class="nd">${dur(n.min)}</span></div>`;
   }
