@@ -165,7 +165,8 @@
         const min = seg.reduce((t, [a, b]) => t + (b > a ? b - a : b + 1440 - a), 0);
         return { d: iso(new Date(monday.getTime() + i * 864e5)), seg, codes, min };
       });
-      people.push({ name: label, days });
+      const num = ref => { const v = val(ref); return typeof v === 'number' ? Math.round(v * 1440) : null; };
+      people.push({ name: label, days, ecart: num('P' + r), solde: num('Q' + r) });
       r += 2;
     }
     const filled = people.some(p => p.days.some(d => d.seg.length || d.codes.length));
@@ -223,13 +224,24 @@
   }
 
   /* Regroupe les semaines choisies par personne et produit le fichier horaires.json */
-  async function buildFile(secret, weeks, onProgress) {
+  /* Regroupe par personne les semaines choisies, avec l'historique du solde d'heures (toutes les semaines jusqu'à la dernière choisie) */
+  function groupPeople(weeks, allWeeks = weeks) {
     const byPerson = new Map();
     for (const w of weeks) for (const p of w.people) {
       const k = normName(p.name);
-      if (!byPerson.has(k)) byPerson.set(k, { name: p.name, weeks: [] });
+      if (!byPerson.has(k)) byPerson.set(k, { name: p.name, weeks: [], balance: [] });
       byPerson.get(k).weeks.push({ week: w.week, monday: w.monday, days: p.days });
     }
+    const last = weeks.reduce((m, w) => w.monday > m ? w.monday : m, '');
+    for (const w of allWeeks.filter(w => w.monday <= last).sort((a, b) => a.monday < b.monday ? -1 : 1)) for (const p of w.people) {
+      const e = byPerson.get(normName(p.name));
+      if (e && p.solde != null) e.balance.push({ week: w.week, monday: w.monday, ecart: p.ecart, solde: p.solde });
+    }
+    return byPerson;
+  }
+
+  async function buildFile(secret, weeks, onProgress, allWeeks) {
+    const byPerson = groupPeople(weeks, allWeeks);
     const salt = g.crypto.getRandomValues(new Uint8Array(16));
     const iter = 120000;
     const entries = {};
@@ -303,7 +315,34 @@
     return `<div class="wk-sum"><span>Semaine ${esc(w.week)}, ${weekRange(w.days[0].d)}</span><strong>${dur(total)} au total</strong></div><ol class="days">${days}</ol>`;
   }
 
-  const api = { readWorkbook, buildFile, openFile, personCode, normCode, showCode, normName, weekHTML, pickWeek, weekRange, esc, dur, localISO };
+  const sdur = m => (m > 0 ? '+' : m < 0 ? '−' : '') + dur(Math.abs(m));
+
+  /* Solde d'heures : chiffre de la semaine affichée et évolution */
+  function balanceHTML(balance, monday) {
+    if (!balance || !balance.length) return '';
+    const hist = balance.filter(b => b.monday <= monday);
+    const cur = hist[hist.length - 1];
+    if (!cur || cur.monday !== monday) return '';
+    const max = Math.max(60, ...hist.map(b => Math.abs(b.solde)));
+    const anyNeg = hist.some(b => b.solde < 0), anyPos = hist.some(b => b.solde > 0);
+    const bars = hist.map(b => {
+      const h = Math.abs(b.solde) / max * 100;
+      return `<span class="bc${b === cur ? ' cur' : ''}" title="Semaine ${esc(b.week)} : ${sdur(b.solde)}"><i class="${b.solde < 0 ? 'neg' : 'pos'}" style="--h:${h.toFixed(1)}%"></i></span>`;
+    }).join('');
+    const rows = hist.slice(-6).reverse().map(b =>
+      `<tr><td>Semaine ${esc(b.week)}</td><td class="${b.ecart < 0 ? 'mn' : ''}">${b.ecart == null ? '' : sdur(b.ecart)}</td><td class="${b.solde < 0 ? 'mn' : ''}"><b>${sdur(b.solde)}</b></td></tr>`).join('');
+    const word = cur.solde > 0 ? 'heures en plus' : cur.solde < 0 ? 'heures en moins' : 'à jour';
+    return `<div class="bal">
+      <div class="bal-top"><div><span class="bl">Ton solde d’heures fin de semaine ${esc(cur.week)}</span>
+        <strong class="bv ${cur.solde < 0 ? 'mn' : ''}">${sdur(cur.solde)}</strong><span class="bw">${word}</span></div>
+        ${cur.ecart != null ? `<div class="be"><span class="bl">Cette semaine</span><strong class="${cur.ecart < 0 ? 'mn' : ''}">${sdur(cur.ecart)}</strong></div>` : ''}</div>
+      ${hist.length > 1 ? `<div class="chart${anyNeg && anyPos ? ' both' : anyNeg ? ' negonly' : ''}" role="img" aria-label="Évolution du solde sur ${hist.length} semaines">${bars}</div>
+      <div class="cx"><span>Sem. ${esc(hist[0].week)}</span><span>Sem. ${esc(cur.week)}</span></div>` : ''}
+      <table class="bt"><thead><tr><th>Semaine</th><th>Écart</th><th>Solde</th></tr></thead><tbody>${rows}</tbody></table>
+    </div>`;
+  }
+
+  const api = { groupPeople, balanceHTML, sdur, readWorkbook, buildFile, openFile, personCode, normCode, showCode, normName, weekHTML, pickWeek, weekRange, esc, dur, localISO };
   g.Horaires = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

@@ -58,3 +58,29 @@ label{display:block;font-weight:600;margin:0 0 6px}
 .code{font-weight:700;background:var(--slate);color:light-dark(#fff,#0c1418);padding:4px 12px;border-radius:8px}
 .upd{margin-top:18px}
 @media(prefers-reduced-motion:no-preference){.day{transition:opacity .2s}}
+
+/* Solde d'heures */
+.bal{background:var(--panel);border-radius:16px;padding:16px;margin:4px 0 18px}
+.bal-top{display:flex;justify-content:space-between;gap:10px 16px;align-items:flex-end}
+.bal-top>div{display:flex;flex-direction:column}
+.bl{font-size:14px;color:var(--mute)}
+.bv{font-family:"Source Serif 4",Georgia,serif;font-size:40px;line-height:1.05;color:var(--slate)}
+.bw{font-size:14px;font-weight:600}
+.be{text-align:end;align-items:flex-end;flex:none}.be strong{font-size:20px}
+.mn{color:var(--red)!important}
+.chart{display:flex;gap:2px;height:96px;margin-top:16px;border-bottom:1px solid var(--mute);position:relative}
+.chart.negonly{border-bottom:0;border-top:1px solid var(--mute)}
+.chart.both{border-bottom:0}
+.chart.both::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--mute)}
+.bc{flex:1 1 0;position:relative;max-width:18px}
+.bc i{position:absolute;left:0;right:0;bottom:0;height:var(--h);background:var(--slate);border-radius:2px 2px 0 0;opacity:.55}
+.bc i.neg{background:var(--red)}
+.chart.negonly .bc i{top:0;bottom:auto;border-radius:0 0 2px 2px}
+.chart.both .bc i.pos{bottom:50%;height:calc(var(--h) / 2)}
+.chart.both .bc i.neg{top:50%;bottom:auto;height:calc(var(--h) / 2);border-radius:0 0 2px 2px}
+.bc.cur i{opacity:1}
+.cx{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:4px}
+.bt{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px;font-variant-numeric:tabular-nums}
+.bt th{text-align:start;font-size:13px;color:var(--mute);font-weight:600;padding:4px 0}
+.bt td{padding:6px 0;border-top:1px solid var(--line)}
+.bt th:not(:first-child),.bt td:not(:first-child){text-align:end}

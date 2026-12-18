@@ -153,15 +153,7 @@ details .row{margin-top:10px}
   $('wlist').addEventListener('change', refresh);
   const chosen = () => { const s = new Set([...$('wlist').querySelectorAll('input:checked')].map(i => i.value)); return weeks.filter(w => s.has(w.name)); };
 
-  function people() {
-    const m = new Map();
-    for (const w of chosen()) for (const p of w.people) {
-      const k = Horaires.normName(p.name);
-      if (!m.has(k)) m.set(k, { name: p.name, weeks: [] });
-      m.get(k).weeks.push({ week: w.week, monday: w.monday, days: p.days });
-    }
-    return [...m.values()];
-  }
+  const people = () => [...Horaires.groupPeople(chosen(), weeks).values()];
 
   function refresh() {
     const any = chosen().length > 0;
@@ -213,7 +205,7 @@ details .row{margin-top:10px}
   function preview() {
     const p = people().find(x => x.name === $('who').value);
     if (!p) { $('pv').innerHTML = ''; return; }
-    $('pv').innerHTML = p.weeks.map(w => Horaires.weekHTML(w)).join('');
+    $('pv').innerHTML = p.weeks.map(w => Horaires.balanceHTML(p.balance, w.monday) + Horaires.weekHTML(w)).join('<hr>');
   }
 
   /* 5. Publication */
@@ -227,7 +219,7 @@ details .row{margin-top:10px}
     if (!secret) throw new Error('Il manque ta clé de gérant (étape 1).');
     const w = chosen();
     $('pubMsg').textContent = 'Chiffrement des horaires…';
-    const { file } = await Horaires.buildFile(secret, w, (i, n) => $('pubMsg').textContent = `Chiffrement des horaires… ${i} sur ${n}`);
+    const { file } = await Horaires.buildFile(secret, w, (i, n) => $('pubMsg').textContent = `Chiffrement des horaires… ${i} sur ${n}`, weeks);
     return JSON.stringify(file);
   }
 
