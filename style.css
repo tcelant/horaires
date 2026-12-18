@@ -143,3 +143,4 @@ label{display:block;font-weight:600;margin:0 0 6px}
 .bal-tog::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .3s}
 .bal.open .bal-tog::after{transform:translateY(2px) rotate(-135deg)}
 @media(prefers-reduced-motion:reduce){.bal-more,.bal-tog::after{transition:none}}
+.mstate{margin:6px 12px 4px;font-size:13px;color:var(--mute)}

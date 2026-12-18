@@ -22,7 +22,7 @@
   <span class="brand"><img class="logo" src="logo.png" alt="" onerror="this.remove()"><span class="mark" aria-hidden="true"><i></i></span>Mon horaire</span>
   <div class="me" id="me" hidden>
     <button class="avatar" id="av" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Mon compte"></button>
-    <div class="menu" id="menu" hidden><button id="out" type="button">Changer de code</button></div>
+    <div class="menu" id="menu" hidden><p class="mstate" id="pushState">Notifications : vérification…</p><button id="reSub" type="button">Réactiver les notifications</button><button id="out" type="button">Changer de code</button></div>
   </div>
 </div></header>
 <main>
@@ -145,6 +145,7 @@
   addEventListener('resize', () => centerTab(true));
   document.fonts && document.fonts.ready.then(() => data && centerTab(true));
 
+  $('menu').addEventListener('click', e => e.stopPropagation());
   $('av').onclick = e => { e.stopPropagation(); const m = $('menu'); m.hidden = !m.hidden; $('av').setAttribute('aria-expanded', !m.hidden); };
   document.addEventListener('click', () => { $('menu').hidden = true; $('av').setAttribute('aria-expanded', 'false'); });
 
@@ -234,15 +235,31 @@
             notifyButton: { enable: false }
           });
           os = OneSignal;
-          const refresh = () => { const on = OneSignal.Notifications.permission && OneSignal.User.PushSubscription.optedIn; pushCards(!on); };
+          const refresh = () => {
+            const sub = OneSignal.User.PushSubscription;
+            const on = OneSignal.Notifications.permission && sub.optedIn && !!sub.id && !!sub.token;
+            pushCards(!on);
+            $('pushState').textContent = on ? 'Notifications : activées ✓' : 'Notifications : pas activées';
+          };
           refresh();
           OneSignal.Notifications.addEventListener('permissionChange', refresh);
           OneSignal.User.PushSubscription.addEventListener('change', refresh);
         } catch (e) { osErr = (e && e.message) || String(e); console.warn('OneSignal', e); }
       });
+      $('reSub').onclick = async () => {
+        if (!os) { $('pushState').textContent = 'Notifications : ' + (osErr || 'chargement…'); return; }
+        $('pushState').textContent = 'Réinscription…';
+        try {
+          await os.User.PushSubscription.optOut();
+          if (!os.Notifications.permission) await os.Notifications.requestPermission();
+          await os.User.PushSubscription.optIn();
+          setTimeout(() => { const sub = os.User.PushSubscription; $('pushState').textContent = sub.id && sub.token ? 'Notifications : activées ✓' : 'Notifications : échec de l’inscription'; }, 2500);
+        } catch (err) { $('pushState').textContent = 'Erreur : ' + ((err && err.message) || err); }
+      };
       document.addEventListener('click', async e => {
         if (!e.target.closest('[data-push-btn]')) return;
         if (!os) { pushMsg(osErr ? 'Activation impossible pour le moment (' + osErr + ').' : 'Un instant, chargement… réessaie dans quelques secondes.'); return; }
+        if (os.User.PushSubscription.optedIn) { try { await os.User.PushSubscription.optOut(); } catch {} }
         try {
           if (!os.Notifications.permission) await os.Notifications.requestPermission();
           if (os.Notifications.permission) { await os.User.PushSubscription.optIn(); pushMsg('C’est activé : tu seras prévenu à chaque nouvel horaire.'); }
