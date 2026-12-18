@@ -299,6 +299,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const hm = m => Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0');
   const dur = m => m ? Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : '') : '0h';
+  const POLY = 'Polyvalent';
   const RAY_CLASS = { 'Caisse': 'caisse', 'Charcuterie': 'charcu', 'Fruits & légumes': 'fl', 'Crémerie': 'creme', 'Traiteur': 'traiteur', 'Boulangerie': 'boul' };
   const localISO = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const dayLabel = s => { const [y, m, d] = s.split('-').map(Number); return d + ' ' + MOIS[m - 1]; };
@@ -321,17 +322,15 @@
     const days = w.days.map((d, i) => {
       const isToday = d.d === today, past = d.d < today;
       const codes = d.codes.map(c => `<span class="code">${esc(CODES[c] || c)}</span>`).join('');
-      const rays = [...new Set(d.seg.map(s => s[2]))];
-      const one = rays.length === 1;
-      const pill = r => r ? `<span class="ray ${RAY_CLASS[r] || ''}">${esc(r)}</span>` : '';
-      const segs = d.seg.map(([a, b, r]) =>
-        `<div class="seg"><span class="t">${hm(a)} – ${hm(b)}</span>${one ? '' : pill(r)}</div>`).join('') +
-        (one && rays[0] ? `<div class="seg">${pill(rays[0])}</div>` : '');
+      /* Chaque plage porte son propre rayon : une journée à moitié en couleur se lit d'un coup d'œil */
+      const segs = d.seg.map(([a, b, r]) => {
+        const k = RAY_CLASS[r] || 'poly';
+        return `<div class="seg s-${k}"><span class="t">${hm(a)} – ${hm(b)}</span><span class="ray ${k}">${esc(r || POLY)}</span></div>`;
+      }).join('');
       const body = segs || codes ? segs + (codes ? `<div class="codes">${codes}</div>` : '') : '<div class="off">Repos</div>';
       return `<li class="day${isToday ? ' today' : ''}${past ? ' past' : ''}${!d.seg.length ? ' free' : ''}" data-d="${d.d}">
         <div class="dh"><span class="dn">${JOURS[i].slice(0, 3)}</span><span class="dd">${+d.d.slice(8)}</span></div>
-        <div class="db">${isToday ? '<span class="now">Aujourd’hui</span>' : ''}${body}</div>
-        <div class="dm">${d.min ? dur(d.min) : ''}</div></li>`;
+        <div class="db">${isToday ? '<span class="now">Aujourd’hui</span>' : ''}${body}${d.min ? `<span class="dm">${dur(d.min)} de travail</span>` : ''}</div></li>`;
     }).join('');
     return `<div class="wk-sum"><span>Semaine ${esc(w.week)}, ${weekRange(w.days[0].d)}</span><strong>${dur(total)}</strong></div><ol class="days">${days}</ol>`;
   }
@@ -367,8 +366,8 @@
   /* Horaire d'une semaine en texte simple, pour un mail */
   function weekText(w, balance) {
     const lines = w.days.map((d, i) => {
-      const segs = d.seg.map(([a, b]) => hm(a) + '-' + hm(b)).join(' et ');
-      const rays = [...new Set(d.seg.map(x => x[2]).filter(Boolean))].join(', ');
+      const segs = d.seg.map(([a, b, r]) => hm(a) + '-' + hm(b) + ' (' + (r || POLY) + ')').join(' et ');
+      const rays = '';
       const codes = d.codes.map(c => CODES[c] || c).join(', ');
       const txt = [segs + (rays ? ' (' + rays + ')' : ''), codes].filter(Boolean).join(' ; ') || 'repos';
       return JOURS[i] + ' ' + dayLabel(d.d) + ' : ' + txt;
@@ -387,15 +386,15 @@
     const d = days.find(d => d.seg.length && (d.d > today || (d.d === today && Math.max(...d.seg.map(s => s[1])) > nowMin)));
     if (!d) return null;
     const when = d.d === today ? 'Aujourd’hui' : d.d === tomorrow ? 'Demain' : JOURS[d.i] + ' ' + dayLabel(d.d);
-    return { when, times: d.seg.map(([a, b]) => hm(a) + ' – ' + hm(b)), rays: [...new Set(d.seg.map(s => s[2]).filter(Boolean))], min: d.min };
+    return { when, segs: d.seg.map(([a, b, r]) => [hm(a) + ' – ' + hm(b), r]), min: d.min };
   }
 
   function nextHTML(weeks, now) {
     const n = nextShift(weeks, now);
     if (!n) return '<span class="nl">Prochain service</span><p class="nn">Aucun autre service publié pour l’instant.</p>';
     return `<span class="nl">Prochain service</span><strong class="nw">${esc(n.when)}</strong>
-      <div class="nt">${n.times.map(t => `<span>${t}</span>`).join('')}</div>
-      <div class="nr">${n.rays.map(r => `<span class="ray ${RAY_CLASS[r] || ''}">${esc(r)}</span>`).join('')}<span class="nd">${dur(n.min)}</span></div>`;
+      <div class="nt">${n.segs.map(([t, r]) => `<div class="nseg"><span>${t}</span><span class="ray ${RAY_CLASS[r] || 'poly'}">${esc(r || POLY)}</span></div>`).join('')}</div>
+      <div class="nr"><span class="nd">${dur(n.min)} de travail</span></div>`;
   }
 
   /* Mail HTML de l'horaire d'une semaine (styles en ligne, lisible dans toutes les messageries) */
@@ -405,9 +404,8 @@
     const total = w.days.reduce((t, d) => t + d.min, 0);
     const b = (balance || []).find(x => x.monday === w.days[0].d);
     const rows = w.days.map((d, i) => {
-      const segs = d.seg.map(([a, z]) => `${hm(a)} – ${hm(z)}`).join('<br>');
-      const rays = [...new Set(d.seg.map(x => x[2]).filter(Boolean))].map(r =>
-        `<span style="display:inline-block;margin-top:4px;padding:2px 9px;border-radius:999px;background:${RAY_COLOR[r] || '#8a96a0'};color:#fff;font-size:12px;font-weight:700">${esc(r)}</span>`).join(' ');
+      const segs = d.seg.map(([a, z, r]) => `<div style="border-left:4px solid ${RAY_COLOR[r] || '#9aa5ae'};padding:2px 0 2px 8px;margin:3px 0">${hm(a)} – ${hm(z)} <span style="display:inline-block;padding:1px 8px;border-radius:999px;background:${RAY_COLOR[r] || '#9aa5ae'};color:#fff;font-size:12px;font-weight:700;vertical-align:1px">${esc(r || POLY)}</span></div>`).join('');
+      const rays = '';
       const codes = d.codes.map(c => esc(CODES[c] || c)).join(', ');
       const what = segs ? `<div style="font-size:16px;font-weight:700;color:#101714">${segs}</div>${rays}${codes ? `<div style="color:#66706b">${codes}</div>` : ''}`
         : `<div style="font-size:15px;color:#66706b">${codes || 'Repos'}</div>`;

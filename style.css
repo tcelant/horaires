@@ -102,14 +102,14 @@ label{display:block;font-weight:600;margin:0 0 6px}
 .wk-sum span{color:var(--mute);font-size:14px}
 .wk-sum strong{font-size:15px}
 .days{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.day{background:var(--card);border-radius:18px;padding:14px 16px;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:4px 14px;align-items:center;box-shadow:0 1px 2px #0000000d}
+.day{background:var(--card);border-radius:18px;padding:14px 16px;display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 14px;align-items:center;box-shadow:0 1px 2px #0000000d}
 .day.past{opacity:.6}
 .day.today{box-shadow:0 0 0 2px var(--brand-ink),var(--shadow);opacity:1}
 .dh{display:flex;flex-direction:column;align-items:center;text-align:center;border-radius:14px;background:var(--panel);padding:6px 0}
 .day.today .dh{background:var(--brand);color:#fff}
 .dn{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.75}
 .dd{font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:22px;font-weight:800;line-height:1.1}
-.dm{font-size:14px;font-weight:700;color:var(--mute);white-space:nowrap}
+.dm{font-size:13px;font-weight:600;color:var(--mute);margin-top:2px}
 .now{display:block;font-size:12px;font-weight:700;color:var(--brand-ink);margin-bottom:2px}
 .db{display:grid;gap:4px}
 .seg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
@@ -144,3 +144,14 @@ label{display:block;font-weight:600;margin:0 0 6px}
 .bal.open .bal-tog::after{transform:translateY(2px) rotate(-135deg)}
 @media(prefers-reduced-motion:reduce){.bal-more,.bal-tog::after{transition:none}}
 .mstate{margin:6px 12px 4px;font-size:13px;color:var(--mute)}
+
+/* Plages : un liseré de la couleur du rayon devant chaque plage */
+.seg{border-left:4px solid #9aa5ae;padding-left:10px;border-radius:2px}
+.seg.s-caisse{border-color:#2f63c4}.seg.s-charcu{border-color:#d0641a}.seg.s-fl{border-color:#3f9a2e}
+.seg.s-creme{border-color:#e6aa00}.seg.s-traiteur{border-color:#7a35b0}.seg.s-boul{border-color:#c8389f}
+.ray.poly{background:light-dark(#e6ebe8,#2a3530);color:var(--ink)}
+.nseg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.next .ray.poly{background:#ffffff2e;color:#fff}
+.seg{flex-wrap:nowrap;justify-content:space-between}
+.seg .ray{font-size:11px;padding:2px 8px}
+.t{font-size:17px}
