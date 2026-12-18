@@ -60,8 +60,8 @@
     $('hi').textContent = 'Bonjour ' + firstName(data.name);
     const weeks = data.weeks.map(w => ({ ...w, days: w.days }));
     cur = Horaires.pickWeek(weeks);
-    $('sub').textContent = weeks.length > 1 ? 'Voici tes ' + weeks.length + ' semaines publiées.' : 'Voici ta semaine.';
-    $('tabs').innerHTML = weeks.map((w, i) => `<button type="button" data-i="${i}">Semaine ${Horaires.esc(w.week)}</button>`).join('');
+    $('sub').textContent = weeks.length > 1 ? 'Touche un onglet pour voir une autre semaine.' : 'Voici ta semaine.';
+    $('tabs').innerHTML = weeks.map((w, i) => `<button type="button" data-i="${i}">Sem. ${Horaires.esc(w.week)}<small>${Horaires.esc(Horaires.weekRange(w.monday).replace(/^du /, '').replace(' au ', ' – '))}</small></button>`).join('');
     $('tabs').hidden = weeks.length < 2;
     drawWeek(weeks);
     const d = new Date(file.updated);
@@ -71,6 +71,8 @@
 
   function drawWeek(weeks) {
     for (const b of $('tabs').children) b.setAttribute('aria-pressed', +b.dataset.i === cur);
+    const tb = $('tabs').children[cur];
+    if (tb) $('tabs').scrollLeft = tb.offsetLeft - $('tabs').offsetLeft - ($('tabs').clientWidth - tb.offsetWidth) / 2;
     $('week').innerHTML = Horaires.balanceHTML(data.balance, weeks[cur].monday) + Horaires.weekHTML(weeks[cur]);
     const t = document.querySelector('.day.today');
     if (t) t.scrollIntoView({ block: 'center' });

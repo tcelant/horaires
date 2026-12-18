@@ -62,7 +62,8 @@ details .row{margin-top:10px}
     </label>
     <p class="msg" id="xlMsg"></p>
     <div id="weeksBox" hidden>
-      <p class="note">Coche les semaines à publier. Les employés verront uniquement celles-ci.</p>
+      <p class="note">Coche les semaines à publier. Chaque semaine cochée devient un onglet sur le téléphone des employés.</p>
+      <div class="row"><button class="alt" type="button" id="allW">Tout cocher</button><button class="alt" type="button" id="noW">Tout décocher</button></div>
       <div class="wlist" id="wlist"></div>
     </div>
   </section>
@@ -140,7 +141,7 @@ details .row{margin-top:10px}
       weeks = (await Horaires.readWorkbook(await f.arrayBuffer())).filter(w => w.filled);
       if (!weeks.length) throw new Error('Aucun onglet de semaine rempli trouvé (onglets nommés 1 à 52).');
       $('dropT').textContent = f.name; $('dropS').textContent = weeks.length + ' semaines trouvées. Choisir un autre fichier';
-      const pre = new Set(weeks.slice(-2).map(w => w.name));
+      const pre = new Set(weeks.map(w => w.name));
       $('wlist').innerHTML = weeks.slice().reverse().map(w =>
         `<label><input type="checkbox" value="${esc(w.name)}" ${pre.has(w.name) ? 'checked' : ''}> Semaine ${esc(w.week)}, ${esc(Horaires.weekRange(w.monday))} <span class="note">(${w.people.length} pers.)</span></label>`).join('');
       $('weeksBox').hidden = false;
@@ -151,6 +152,8 @@ details .row{margin-top:10px}
     }
   }
   $('wlist').addEventListener('change', refresh);
+  const setAll = v => { $('wlist').querySelectorAll('input').forEach(i => i.checked = v); refresh(); };
+  $('allW').onclick = () => setAll(true); $('noW').onclick = () => setAll(false);
   const chosen = () => { const s = new Set([...$('wlist').querySelectorAll('input:checked')].map(i => i.value)); return weeks.filter(w => s.has(w.name)); };
 
   const people = () => [...Horaires.groupPeople(chosen(), weeks).values()];

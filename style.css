@@ -33,8 +33,10 @@ label{display:block;font-weight:600;margin:0 0 6px}
 #code{font-size:26px;letter-spacing:.12em;text-align:center;text-transform:uppercase;font-weight:600}
 
 /* Semaines */
-.tabs{display:flex;gap:8px;overflow-x:auto;padding:6px 0 12px;scroll-snap-type:x mandatory}
-.tabs button{flex:none;min-height:44px;border-radius:999px;background:var(--panel);color:var(--ink);font-weight:600;padding:0 16px;scroll-snap-align:start}
+.tabs{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}
+.tabs{position:sticky;top:0;z-index:2;background:var(--bg);margin:0 -16px;padding:8px 16px 12px;scroll-padding-inline:16px}
+.tabs button{flex:none;min-height:52px;border-radius:12px;background:var(--panel);color:var(--ink);font-weight:700;padding:6px 14px;scroll-snap-align:start;flex-direction:column;gap:0;line-height:1.2}
+.tabs small{font-weight:400;font-size:13px;opacity:.8}
 .tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .wk-sum{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:10px 0 12px;border-bottom:2px solid var(--ink);margin-bottom:6px}
 .wk-sum span{color:var(--mute)}
