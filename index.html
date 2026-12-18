@@ -22,7 +22,7 @@
   <span class="brand"><img class="logo" src="logo.png" alt="" onerror="this.remove()"><span class="mark" aria-hidden="true"><i></i></span>Mon horaire</span>
   <div class="me" id="me" hidden>
     <button class="avatar" id="av" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Mon compte"></button>
-    <div class="menu" id="menu" hidden><p class="mstate" id="pushState">Notifications : vérification…</p><button id="reSub" type="button">Réactiver les notifications</button><button id="out" type="button">Changer de code</button></div>
+    <div class="menu" id="menu" hidden><p class="mstate" id="pushState">Notifications : vérification…</p><button id="reSub" type="button">Réactiver les notifications</button><button id="adm" type="button" hidden>Espace gérant</button><button id="out" type="button">Changer de code</button></div>
   </div>
 </div></header>
 <main>
@@ -35,6 +35,7 @@
       <button id="go" type="submit">Voir mon horaire</button>
       <p class="msg" id="err" role="alert"></p>
     </form>
+    <p class="note" id="admLogin" hidden style="text-align:center;margin-top:16px"><a href="admin.html">Espace gérant</a></p>
     <div class="install" data-install hidden>
       <div><strong>Installe l’appli</strong><span>Ton horaire en un geste, depuis l’écran d’accueil.</span></div>
       <button type="button" data-install-btn>Installer</button>
@@ -146,6 +147,9 @@
   document.fonts && document.fonts.ready.then(() => data && centerTab(true));
 
   $('menu').addEventListener('click', e => e.stopPropagation());
+  /* Le lien vers l'espace gérant n'apparaît que sur l'appareil du gérant (celui qui a la clé) */
+  try { if (localStorage.getItem('h-secret')) $('adm').hidden = $('admLogin').hidden = false; } catch {}
+  $('adm').onclick = () => { location.href = 'admin.html'; };
   $('av').onclick = e => { e.stopPropagation(); const m = $('menu'); m.hidden = !m.hidden; $('av').setAttribute('aria-expanded', !m.hidden); };
   document.addEventListener('click', () => { $('menu').hidden = true; $('av').setAttribute('aria-expanded', 'false'); });
 
