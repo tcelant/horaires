@@ -381,7 +381,45 @@
       <div class="nr">${n.rays.map(r => `<span class="ray ${RAY_CLASS[r] || ''}">${esc(r)}</span>`).join('')}<span class="nd">${dur(n.min)}</span></div>`;
   }
 
-  const api = { nextShift, nextHTML, weekText, groupPeople, balanceHTML, sdur, readWorkbook, buildFile, openFile, personCode, normCode, showCode, normName, weekHTML, pickWeek, weekRange, esc, dur, localISO };
+  /* Mail HTML de l'horaire d'une semaine (styles en ligne, lisible dans toutes les messageries) */
+  const RAY_COLOR = { 'Caisse': '#2f63c4', 'Charcuterie': '#d0641a', 'Fruits & légumes': '#3f9a2e', 'Crémerie': '#b88400', 'Traiteur': '#7a35b0', 'Boulangerie': '#c8389f' };
+  function mailHTML(w, balance, { fn, link, code }) {
+    const F = 'font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;';
+    const total = w.days.reduce((t, d) => t + d.min, 0);
+    const b = (balance || []).find(x => x.monday === w.days[0].d);
+    const rows = w.days.map((d, i) => {
+      const segs = d.seg.map(([a, z]) => `${hm(a)} – ${hm(z)}`).join('<br>');
+      const rays = [...new Set(d.seg.map(x => x[2]).filter(Boolean))].map(r =>
+        `<span style="display:inline-block;margin-top:4px;padding:2px 9px;border-radius:999px;background:${RAY_COLOR[r] || '#8a96a0'};color:#fff;font-size:12px;font-weight:700">${esc(r)}</span>`).join(' ');
+      const codes = d.codes.map(c => esc(CODES[c] || c)).join(', ');
+      const what = segs ? `<div style="font-size:16px;font-weight:700;color:#101714">${segs}</div>${rays}${codes ? `<div style="color:#66706b">${codes}</div>` : ''}`
+        : `<div style="font-size:15px;color:#66706b">${codes || 'Repos'}</div>`;
+      return `<tr><td style="${F}padding:12px 0;border-top:1px solid #e3e8e5;width:70px;vertical-align:top">
+          <div style="font-size:12px;font-weight:700;color:#66706b;text-transform:uppercase">${JOURS[i].slice(0, 3)}</div>
+          <div style="font-size:20px;font-weight:800;color:#101714">${+d.d.slice(8)}</div></td>
+        <td style="${F}padding:12px 0;border-top:1px solid #e3e8e5;vertical-align:top">${what}</td>
+        <td style="${F}padding:12px 0;border-top:1px solid #e3e8e5;text-align:right;vertical-align:top;color:#66706b;font-weight:700;white-space:nowrap">${d.min ? dur(d.min) : ''}</td></tr>`;
+    }).join('');
+    const sol = b ? `<tr><td colspan="3" style="${F}padding:14px 16px;background:#eef6f1;border-radius:14px">
+        <span style="color:#66706b;font-size:13px">Ton solde d’heures</span><br>
+        <span style="font-size:24px;font-weight:800;color:${b.solde < 0 ? '#d42a1e' : '#0a7a3e'}">${sdur(b.solde)}</span>
+        ${b.ecart != null ? `<span style="color:#66706b;font-size:14px">&nbsp; (cette semaine : ${sdur(b.ecart)})</span>` : ''}</td></tr>` : '';
+    return `<div style="background:#f3f5f4;padding:24px 12px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:20px;overflow:hidden">
+    <tr><td style="${F}background:#0a7a3e;color:#ffffff;padding:22px 24px">
+      <div style="font-size:14px;opacity:.85">Semaine ${esc(w.week)}, ${weekRange(w.days[0].d)}</div>
+      <div style="font-size:24px;font-weight:800;margin-top:2px">Bonjour ${esc(fn)}, ton horaire est prêt</div></td></tr>
+    <tr><td style="padding:8px 24px 4px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}
+      <tr><td colspan="2" style="${F}padding:12px 0;border-top:2px solid #101714;font-weight:700">Total de la semaine</td>
+        <td style="${F}padding:12px 0;border-top:2px solid #101714;text-align:right;font-weight:800">${dur(total)}</td></tr>
+      ${sol}</table></td></tr>
+    <tr><td style="${F}padding:18px 24px 24px">
+      ${link ? `<a href="${esc(link)}" style="display:inline-block;background:#0a7a3e;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px">Voir toutes mes semaines</a>` : ''}
+      <p style="color:#66706b;font-size:13px;margin:14px 0 0">Ton code personnel : <b style="color:#101714;letter-spacing:.06em">${esc(showCode(code))}</b>. Ne le partage pas.</p></td></tr>
+  </table></div>`;
+  }
+
+  const api = { mailHTML, nextShift, nextHTML, weekText, groupPeople, balanceHTML, sdur, readWorkbook, buildFile, openFile, personCode, normCode, showCode, normName, weekHTML, pickWeek, weekRange, esc, dur, localISO };
   g.Horaires = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

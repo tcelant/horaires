@@ -211,7 +211,8 @@ details .row{margin-top:10px}
     const link = linkFor(c);
     const body = `Bonjour ${fn},\n\nTon horaire de la semaine ${w.week} (${Horaires.weekRange(w.monday)}) est prêt :\n\n${Horaires.weekText(w, p.balance)}\n\n` +
       (link ? `Toutes tes semaines sur ton téléphone : ${link}\n` : '') + `Ton code personnel : ${Horaires.showCode(c)}`;
-    return { to, ok: validMail(to) && !!c, name: p.name, fn, subject: 'Ton horaire, semaine ' + w.week, body, link };
+    return { to, ok: validMail(to) && !!c, name: p.name, fn, subject: 'Ton horaire, semaine ' + w.week, body, link,
+      html: c ? Horaires.mailHTML(w, p.balance, { fn, link, code: c }) : '' };
   }
 
   async function refreshCodes() {
@@ -271,7 +272,6 @@ details .row{margin-top:10px}
     $('mailMsg').textContent = ejReady() ? 'Réglages des mails enregistrés sur cet appareil.' : 'Il manque un des trois champs.';
     if (ejReady()) { $('notify').checked = true; ls.set('h-notify', '1'); }
   };
-  const html = t => esc(t).replace(/https?:\/\/\S+/g, u => `<a href="${u}">${u}</a>`).replace(/\n/g, '<br>');
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
   async function sendAll() {
@@ -292,7 +292,7 @@ details .row{margin-top:10px}
         const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ service_id: ls.get(ej.service), template_id: ls.get(ej.template), user_id: ls.get(ej.key),
-            template_params: { to_email: m.to, to_name: m.fn, subject: m.subject, message: html(m.body), site_link: m.link } })
+            template_params: { to_email: m.to, to_name: m.fn, subject: m.subject, message: m.html, site_link: m.link } })
         });
         if (!r.ok) fails.push(m.name + ' (' + (await r.text()).slice(0, 80) + ')');
       } catch { fails.push(m.name + ' (connexion impossible)'); }
