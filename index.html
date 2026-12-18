@@ -232,7 +232,8 @@
             appId,
             serviceWorkerPath: base.slice(1) + 'push/onesignal/OneSignalSDKWorker.js',
             serviceWorkerParam: { scope: base + 'push/onesignal/' },
-            notifyButton: { enable: false }
+            notifyButton: { enable: false },
+            welcomeNotification: { disable: true }
           });
           os = OneSignal;
           const refresh = () => {
@@ -259,7 +260,6 @@
       document.addEventListener('click', async e => {
         if (!e.target.closest('[data-push-btn]')) return;
         if (!os) { pushMsg(osErr ? 'Activation impossible pour le moment (' + osErr + ').' : 'Un instant, chargement… réessaie dans quelques secondes.'); return; }
-        if (os.User.PushSubscription.optedIn) { try { await os.User.PushSubscription.optOut(); } catch {} }
         try {
           if (!os.Notifications.permission) await os.Notifications.requestPermission();
           if (os.Notifications.permission) { await os.User.PushSubscription.optIn(); pushMsg('C’est activé : tu seras prévenu à chaque nouvel horaire.'); }
