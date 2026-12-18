@@ -134,3 +134,12 @@ label{display:block;font-weight:600;margin:0 0 6px}
 .sheet ol{margin:14px 0 18px;padding-left:22px;display:grid;gap:10px;font-size:17px}
 .sheet button{width:100%}
 @media(min-width:600px){.sheet{align-items:center}.sheet-in{border-radius:24px}}
+
+/* Détail du solde replié, en fondu */
+.bal[data-bal]{cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+.bal-more{max-height:900px;overflow:hidden;transition:max-height .45s ease,opacity .3s}
+.bal:not(.open) .bal-more{max-height:112px;opacity:.7;-webkit-mask-image:linear-gradient(#000 35%,transparent 100%);mask-image:linear-gradient(#000 35%,transparent 100%)}
+.bal-tog{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;font-size:14px;font-weight:700;color:var(--brand-ink)}
+.bal-tog::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .3s}
+.bal.open .bal-tog::after{transform:translateY(2px) rotate(-135deg)}
+@media(prefers-reduced-motion:reduce){.bal-more,.bal-tog::after{transition:none}}

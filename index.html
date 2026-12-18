@@ -75,7 +75,7 @@
     get() { try { return localStorage.getItem('horaire-code') } catch { return null } },
     set(v) { try { v ? localStorage.setItem('horaire-code', v) : localStorage.removeItem('horaire-code') } catch {} }
   };
-  let file = null, data = null, weeks = [], cur = 0;
+  let file = null, data = null, weeks = [], cur = 0, balOpen = false;
 
   async function load() {
     const r = await fetch('horaires.json?t=' + Date.now(), { cache: 'no-store' });
@@ -121,9 +121,17 @@
   function drawWeek(instant) {
     for (const b of $('tabs').children) b.setAttribute('aria-pressed', +b.dataset.i === cur);
     $('prev').disabled = cur === 0; $('nextw').disabled = cur === weeks.length - 1;
-    $('week').innerHTML = H.balanceHTML(data.balance, weeks[cur].monday) + H.weekHTML(weeks[cur]);
+    $('week').innerHTML = H.balanceHTML(data.balance, weeks[cur].monday, balOpen) + H.weekHTML(weeks[cur]);
     centerTab(instant);
   }
+  /* Le cadre du solde s'ouvre et se referme en le touchant */
+  const toggleBal = el => {
+    balOpen = !balOpen;
+    el.classList.toggle('open', balOpen); el.setAttribute('aria-expanded', balOpen);
+    el.querySelector('.bal-tog').textContent = balOpen ? 'Masquer le détail' : 'Voir le détail';
+  };
+  $('week').addEventListener('click', e => { const b = e.target.closest('[data-bal]'); if (b) toggleBal(b); });
+  $('week').addEventListener('keydown', e => { const b = e.target.closest('[data-bal]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleBal(b); } });
   const go = i => { if (i >= 0 && i < weeks.length && i !== cur) { cur = i; drawWeek(); } };
   $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); };
   $('prev').onclick = () => go(cur - 1);

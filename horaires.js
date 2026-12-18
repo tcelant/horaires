@@ -322,7 +322,7 @@
   const sdur = m => (m > 0 ? '+' : m < 0 ? '−' : '') + dur(Math.abs(m));
 
   /* Solde d'heures : chiffre de la semaine affichée et évolution */
-  function balanceHTML(balance, monday) {
+  function balanceHTML(balance, monday, open = true) {
     if (!balance || !balance.length) return '';
     const hist = balance.filter(b => b.monday <= monday);
     const cur = hist[hist.length - 1];
@@ -336,13 +336,14 @@
     const rows = hist.slice(-6).reverse().map(b =>
       `<tr><td>Semaine ${esc(b.week)}</td><td class="${b.ecart < 0 ? 'mn' : ''}">${b.ecart == null ? '' : sdur(b.ecart)}</td><td class="${b.solde < 0 ? 'mn' : ''}"><b>${sdur(b.solde)}</b></td></tr>`).join('');
     const word = cur.solde > 0 ? 'heures en plus' : cur.solde < 0 ? 'heures en moins' : 'à jour';
-    return `<div class="bal">
+    return `<div class="bal${open ? ' open' : ''}" role="button" tabindex="0" aria-expanded="${!!open}" data-bal>
       <div class="bal-top"><div><span class="bl">Ton solde d’heures fin de semaine ${esc(cur.week)}</span>
         <strong class="bv ${cur.solde < 0 ? 'mn' : ''}">${sdur(cur.solde)}</strong><span class="bw">${word}</span></div>
         ${cur.ecart != null ? `<div class="be"><span class="bl">Cette semaine</span><strong class="${cur.ecart < 0 ? 'mn' : ''}">${sdur(cur.ecart)}</strong></div>` : ''}</div>
-      ${hist.length > 1 ? `<div class="chart${anyNeg && anyPos ? ' both' : anyNeg ? ' negonly' : ''}" role="img" aria-label="Évolution du solde sur ${hist.length} semaines">${bars}</div>
+      <div class="bal-more">${hist.length > 1 ? `<div class="chart${anyNeg && anyPos ? ' both' : anyNeg ? ' negonly' : ''}" role="img" aria-label="Évolution du solde sur ${hist.length} semaines">${bars}</div>
       <div class="cx"><span>Sem. ${esc(hist[0].week)}</span><span>Sem. ${esc(cur.week)}</span></div>` : ''}
-      <table class="bt"><thead><tr><th>Semaine</th><th>Écart</th><th>Solde</th></tr></thead><tbody>${rows}</tbody></table>
+      <table class="bt"><thead><tr><th>Semaine</th><th>Écart</th><th>Solde</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <span class="bal-tog">${open ? 'Masquer le détail' : 'Voir le détail'}</span>
     </div>`;
   }
 
