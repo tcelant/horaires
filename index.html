@@ -207,41 +207,49 @@
   $('shClose').onclick = () => $('sheet').hidden = true;
   $('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').hidden = true; };
 
-  /* Notifications (OneSignal), seulement si l'App ID est rempli dans config.js */
+  /* Notifications (OneSignal), seulement si l'App ID est rempli dans config.js.
+     La carte s'affiche dès que le téléphone sait recevoir des notifications ; en cas de souci, elle dit pourquoi. */
   const appId = (window.HORAIRE_CONFIG || {}).onesignalAppId;
+  const pushCards = v => document.querySelectorAll('[data-push]').forEach(c => c.hidden = !v);
+  const pushMsg = t => { $('pushTxt').textContent = t; };
+  const nativePush = 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
+  let os = null, osErr = null;
   if (appId && location.protocol === 'https:') {
-    const base = location.pathname.replace(/[^/]*$/, '');
-    window.OneSignalDeferred = window.OneSignalDeferred || [];
-    const sdk = document.createElement('script');
-    sdk.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; sdk.defer = true;
-    document.head.append(sdk);
-    OneSignalDeferred.push(async OneSignal => {
-      await OneSignal.init({
-        appId,
-        serviceWorkerPath: base.slice(1) + 'push/onesignal/OneSignalSDKWorker.js',
-        serviceWorkerParam: { scope: base + 'push/onesignal/' },
-        notifyButton: { enable: false }
+    if (ios && !installed()) { pushCards(true); pushMsg('Sur iPhone, installe d’abord l’appli (carte ci-dessus), puis ouvre-la depuis l’écran d’accueil pour activer les notifications.'); document.querySelectorAll('[data-push-btn]').forEach(b => b.hidden = true); }
+    else if (nativePush) {
+      pushCards(Notification.permission !== 'granted');
+      if (Notification.permission === 'denied') pushMsg('Les notifications sont bloquées : autorise-les dans les réglages du téléphone, pour cette appli.');
+      const base = location.pathname.replace(/[^/]*$/, '');
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      const sdk = document.createElement('script');
+      sdk.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; sdk.defer = true;
+      sdk.onerror = () => { osErr = 'le service de notifications ne répond pas'; };
+      document.head.append(sdk);
+      OneSignalDeferred.push(async OneSignal => {
+        try {
+          await OneSignal.init({
+            appId,
+            serviceWorkerPath: base.slice(1) + 'push/onesignal/OneSignalSDKWorker.js',
+            serviceWorkerParam: { scope: base + 'push/onesignal/' },
+            notifyButton: { enable: false }
+          });
+          os = OneSignal;
+          const refresh = () => { const on = OneSignal.Notifications.permission && OneSignal.User.PushSubscription.optedIn; pushCards(!on); };
+          refresh();
+          OneSignal.Notifications.addEventListener('permissionChange', refresh);
+          OneSignal.User.PushSubscription.addEventListener('change', refresh);
+        } catch (e) { osErr = (e && e.message) || String(e); console.warn('OneSignal', e); }
       });
-      const cards = () => document.querySelectorAll('[data-push]');
-      const refresh = () => {
-        const ok = OneSignal.Notifications.isPushSupported();
-        const perm = OneSignal.Notifications.permissionNative;
-        const on = OneSignal.Notifications.permission && OneSignal.User.PushSubscription.optedIn;
-        cards().forEach(c => c.hidden = !ok || on);
-        if (perm === 'denied') $('pushTxt').textContent = 'Les notifications sont bloquées : autorise-les dans les réglages du téléphone, pour cette appli.';
-      };
-      refresh();
-      OneSignal.Notifications.addEventListener('permissionChange', refresh);
-      OneSignal.User.PushSubscription.addEventListener('change', refresh);
       document.addEventListener('click', async e => {
         if (!e.target.closest('[data-push-btn]')) return;
+        if (!os) { pushMsg(osErr ? 'Activation impossible pour le moment (' + osErr + ').' : 'Un instant, chargement… réessaie dans quelques secondes.'); return; }
         try {
-          if (!OneSignal.Notifications.permission) await OneSignal.Notifications.requestPermission();
-          if (OneSignal.Notifications.permission) await OneSignal.User.PushSubscription.optIn();
-        } catch {}
-        refresh();
+          if (!os.Notifications.permission) await os.Notifications.requestPermission();
+          if (os.Notifications.permission) { await os.User.PushSubscription.optIn(); pushMsg('C’est activé : tu seras prévenu à chaque nouvel horaire.'); }
+          else pushMsg('Tu n’as pas autorisé les notifications. Tu peux réessayer, ou les autoriser dans les réglages du téléphone.');
+        } catch (err) { pushMsg('Activation impossible (' + ((err && err.message) || err) + ').'); }
       });
-    });
+    }
   }
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
