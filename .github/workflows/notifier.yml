@@ -43,11 +43,9 @@ jobs:
             case "$out" in *'"errors"'*|*'"id":""'*) return 1 ;; *) return 0 ;; esac
           }
           B=$(cat /tmp/body.json)
-          V1=$(node -e 'const b=JSON.parse(process.argv[1]);b.included_segments=["Total Subscriptions"];b.target_channel="push";console.log(JSON.stringify(b))' "$B")
-          V2=$(node -e 'const b=JSON.parse(process.argv[1]);b.included_segments=["Subscribed Users"];delete b.target_channel;console.log(JSON.stringify(b))' "$B")
-          try "https://api.onesignal.com/notifications" "Key $API_KEY" "$V1" "v1 target_channel" && exit 0
-          try "https://onesignal.com/api/v1/notifications" "Basic $API_KEY" "$V2" "v2 legacy" && exit 0
-          try "https://api.onesignal.com/notifications?c=push" "Key $API_KEY" "$V2" "v3 subscribed users" && exit 0
-          V4=$(node -e 'const b=JSON.parse(process.argv[1]);delete b.included_segments;b.include_aliases={onesignal_id:["9a5cc962-1b61-449a-9206-3bc048560abc"]};b.target_channel="push";console.log(JSON.stringify(b))' "$B")
-          try "https://api.onesignal.com/notifications" "Key $API_KEY" "$V4" "v4 alias diag" && exit 0
+          # Tous les abonnés push : filtre « au moins une visite » (ne dépend pas des noms de segments)
+          V1=$(node -e 'const b=JSON.parse(process.argv[1]);delete b.included_segments;b.filters=[{field:"session_count",relation:">",value:"0"}];b.target_channel="push";console.log(JSON.stringify(b))' "$B")
+          V2=$(node -e 'const b=JSON.parse(process.argv[1]);b.included_segments=["Total Subscriptions"];b.target_channel="push";console.log(JSON.stringify(b))' "$B")
+          try "https://api.onesignal.com/notifications" "Key $API_KEY" "$V1" "filtre" && exit 0
+          try "https://api.onesignal.com/notifications" "Key $API_KEY" "$V2" "segment" && exit 0
           echo "Aucun abonné trouvé."
