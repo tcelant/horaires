@@ -325,7 +325,7 @@
       /* Chaque plage porte son propre rayon : une journée à moitié en couleur se lit d'un coup d'œil */
       const segs = d.seg.map(([a, b, r]) => {
         const k = RAY_CLASS[r] || 'poly';
-        return `<div class="seg s-${k}"><span class="t">${hm(a)} – ${hm(b)}</span><span class="ray ${k}">${esc(r || POLY)}</span></div>`;
+        return `<div class="seg s-${k}"><span class="t">${hm(a)} – ${hm(b)}</span>${r ? `<span class="ray ${k}">${esc(r)}</span>` : ''}</div>`;
       }).join('');
       const body = segs || codes ? segs + (codes ? `<div class="codes">${codes}</div>` : '') : '<div class="off">Repos</div>';
       return `<li class="day${isToday ? ' today' : ''}${past ? ' past' : ''}${!d.seg.length ? ' free' : ''}" data-d="${d.d}">
@@ -366,7 +366,7 @@
   /* Horaire d'une semaine en texte simple, pour un mail */
   function weekText(w, balance) {
     const lines = w.days.map((d, i) => {
-      const segs = d.seg.map(([a, b, r]) => hm(a) + '-' + hm(b) + ' (' + (r || POLY) + ')').join(' et ');
+      const segs = d.seg.map(([a, b, r]) => hm(a) + '-' + hm(b) + (r ? ' (' + r + ')' : '')).join(' et ');
       const rays = '';
       const codes = d.codes.map(c => CODES[c] || c).join(', ');
       const txt = [segs + (rays ? ' (' + rays + ')' : ''), codes].filter(Boolean).join(' ; ') || 'repos';
@@ -393,7 +393,7 @@
     const n = nextShift(weeks, now);
     if (!n) return '<span class="nl">Prochain service</span><p class="nn">Aucun autre service publié pour l’instant.</p>';
     return `<span class="nl">Prochain service</span><strong class="nw">${esc(n.when)}</strong>
-      <div class="nt">${n.segs.map(([t, r]) => `<div class="nseg"><span>${t}</span><span class="ray ${RAY_CLASS[r] || 'poly'}">${esc(r || POLY)}</span></div>`).join('')}</div>
+      <div class="nt">${n.segs.map(([t, r]) => `<div class="nseg"><span>${t}</span>${r ? `<span class="ray ${RAY_CLASS[r] || ''}">${esc(r)}</span>` : ''}</div>`).join('')}</div>
       <div class="nr"><span class="nd">${dur(n.min)} de travail</span></div>`;
   }
 
@@ -404,7 +404,7 @@
     const total = w.days.reduce((t, d) => t + d.min, 0);
     const b = (balance || []).find(x => x.monday === w.days[0].d);
     const rows = w.days.map((d, i) => {
-      const segs = d.seg.map(([a, z, r]) => `<div style="border-left:4px solid ${RAY_COLOR[r] || '#9aa5ae'};padding:2px 0 2px 8px;margin:3px 0">${hm(a)} – ${hm(z)} <span style="display:inline-block;padding:1px 8px;border-radius:999px;background:${RAY_COLOR[r] || '#9aa5ae'};color:#fff;font-size:12px;font-weight:700;vertical-align:1px">${esc(r || POLY)}</span></div>`).join('');
+      const segs = d.seg.map(([a, z, r]) => `<div style="border-left:4px solid ${RAY_COLOR[r] || '#9aa5ae'};padding:2px 0 2px 8px;margin:3px 0">${hm(a)} – ${hm(z)}${r ? ` <span style="display:inline-block;padding:1px 8px;border-radius:999px;background:${RAY_COLOR[r]};color:#fff;font-size:12px;font-weight:700;vertical-align:1px">${esc(r)}</span>` : ''}</div>`).join('');
       const rays = '';
       const codes = d.codes.map(c => esc(CODES[c] || c)).join(', ');
       const what = segs ? `<div style="font-size:16px;font-weight:700;color:#101714">${segs}</div>${rays}${codes ? `<div style="color:#66706b">${codes}</div>` : ''}`
