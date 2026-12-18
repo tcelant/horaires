@@ -1,0 +1,309 @@
+/* Horaires : lecture du fichier Excel, chiffrement par employé, affichage.
+   Utilisé par index.html (employés) et admin.html (gérant). Aucune dépendance. */
+(function (g) {
+  'use strict';
+
+  /* ---------- Lecture du .xlsx / .xlsm (zip) ---------- */
+
+  async function unzip(buf) {
+    const dv = new DataView(buf), u8 = new Uint8Array(buf);
+    let eocd = -1;
+    for (let i = u8.length - 22; i >= Math.max(0, u8.length - 70000); i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error("Ce fichier n'est pas un fichier Excel (.xlsx ou .xlsm).");
+    const n = dv.getUint16(eocd + 10, true);
+    let p = dv.getUint32(eocd + 16, true);
+    const files = {};
+    const dec = new TextDecoder();
+    for (let k = 0; k < n; k++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      const method = dv.getUint16(p + 10, true);
+      const csize = dv.getUint32(p + 20, true);
+      const nameLen = dv.getUint16(p + 28, true), extra = dv.getUint16(p + 30, true), comment = dv.getUint16(p + 32, true);
+      const local = dv.getUint32(p + 42, true);
+      const name = dec.decode(u8.subarray(p + 46, p + 46 + nameLen));
+      files[name] = { method, csize, local };
+      p += 46 + nameLen + extra + comment;
+    }
+    async function read(name) {
+      const f = files[name];
+      if (!f) return null;
+      const start = f.local + 30 + dv.getUint16(f.local + 26, true) + dv.getUint16(f.local + 28, true);
+      const data = u8.subarray(start, start + f.csize);
+      if (f.method === 0) return dec.decode(data);
+      const ds = new DecompressionStream('deflate-raw');
+      const out = await new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer();
+      return dec.decode(out);
+    }
+    return { names: Object.keys(files), read };
+  }
+
+  const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+  const unxml = s => s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) =>
+    e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)) : (ENT[e] ?? m));
+  const attr = (tag, a) => { const m = tag.match(new RegExp('\\s' + a + '="([^"]*)"')); return m ? unxml(m[1]) : null; };
+
+  function colIdx(ref) { let c = 0; for (const ch of ref.match(/^[A-Z]+/)[0]) c = c * 26 + ch.charCodeAt(0) - 64; return c; }
+  const colName = i => { let s = ''; while (i > 0) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = (i - 1 - r) / 26; } return s; };
+
+  function parseStyles(xml) {
+    const fontsSec = (xml.match(/<fonts[^>]*>([\s\S]*?)<\/fonts>/) || [])[1] || '';
+    const fonts = (fontsSec.match(/<font>[\s\S]*?<\/font>|<font\/>|<font [\s\S]*?<\/font>/g) || []).map(f => {
+      const c = f.match(/<color [^>]*\/>/);
+      if (!c) return null;
+      const th = attr(c[0], 'theme'), rgb = attr(c[0], 'rgb');
+      if (th != null) return 't' + th;
+      if (rgb) return 'r' + rgb.slice(-6).toUpperCase();
+      return null;
+    });
+    const xfSec = (xml.match(/<cellXfs[^>]*>([\s\S]*?)<\/cellXfs>/) || [])[1] || '';
+    const xfs = (xfSec.match(/<xf [^>]*?(\/>|>)/g) || []).map(t => +(attr(t, 'fontId') || 0));
+    return s => fonts[xfs[s] ?? 0] ?? null;
+  }
+
+  function parseShared(xml) {
+    if (!xml) return [];
+    return (xml.match(/<si>[\s\S]*?<\/si>/g) || []).map(si =>
+      (si.match(/<t(?: [^>]*)?>([\s\S]*?)<\/t>/g) || []).map(t => unxml(t.replace(/<t(?: [^>]*)?>|<\/t>/g, ''))).join(''));
+  }
+
+  function parseSheet(xml, shared, fontOf) {
+    const cells = {};
+    const re = /<c ([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+    let m;
+    while ((m = re.exec(xml))) {
+      const head = m[1], body = m[2] || '';
+      const r = attr(' ' + head, 'r'); if (!r) continue;
+      const t = attr(' ' + head, 't'), s = +(attr(' ' + head, 's') || 0);
+      let v = null;
+      const vm = body.match(/<v>([\s\S]*?)<\/v>/);
+      if (t === 's') v = vm ? shared[+vm[1]] : null;
+      else if (t === 'inlineStr') v = (body.match(/<t[^>]*>([\s\S]*?)<\/t>/g) || []).map(x => unxml(x.replace(/<\/?t[^>]*>/g, ''))).join('');
+      else if (t === 'str') v = vm ? unxml(vm[1]) : null;
+      else if (t === 'e' || t === 'b') v = null;
+      else v = vm ? parseFloat(vm[1]) : null;
+      if (v === '' ) v = null;
+      cells[r] = { v, c: fontOf(s) };
+    }
+    return cells;
+  }
+
+  /* ---------- Interprétation du modèle d'horaire ---------- */
+
+  const RAYONS = { 't4': 'Caisse', 't5': 'Charcuterie', 't9': 'Fruits & légumes', 't7': 'Crémerie', 'r7030A0': 'Traiteur', 'rED5DE3': 'Boulangerie', 'rFF66CC': 'Boulangerie' };
+  const RAYON_NOMS = { caisse: 'Caisse', charcut: 'Charcuterie', charcuterie: 'Charcuterie', 'f&l': 'Fruits & légumes', cremerie: 'Crémerie', 'crémerie': 'Crémerie', traiteur: 'Traiteur', boulangerie: 'Boulangerie' };
+  const CODES = { CP: 'Congé', F: 'Férié', MA: 'Maladie', CSS: 'Congé sans solde', R: 'Repos', FO: 'Formation' };
+  const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+  const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+
+  function toMinutes(v) {
+    if (typeof v === 'number' && v >= 0) { const f = v % 1; return Math.round(f * 1440) % 1440; }
+    if (typeof v === 'string') {
+      const m = v.trim().match(/^(\d{1,2})\s*[h:.]\s*(\d{0,2})$/i);
+      if (m && +m[1] < 24) return +m[1] * 60 + (+m[2] || 0);
+    }
+    return null;
+  }
+
+  const iso = d => d.toISOString().slice(0, 10);
+  function isoWeekMonday(y, w) {
+    const j4 = new Date(Date.UTC(y, 0, 4));
+    const mon = new Date(j4.getTime() - ((j4.getUTCDay() + 6) % 7) * 864e5);
+    return new Date(mon.getTime() + (w - 1) * 7 * 864e5);
+  }
+  function guessMonday(week, dayOfMonth, today) {
+    const y0 = today.getFullYear();
+    let best = null;
+    for (const y of [y0 - 1, y0, y0 + 1]) {
+      const d = isoWeekMonday(y, week);
+      if (dayOfMonth && d.getUTCDate() !== dayOfMonth) continue;
+      const dist = Math.abs(d - today);
+      if (!best || dist < best.dist) best = { d, dist };
+    }
+    return best ? best.d : isoWeekMonday(y0, week);
+  }
+
+  function readWeek(name, cells, today) {
+    const val = ref => cells[ref] ? cells[ref].v : null;
+    const col = ref => cells[ref] ? cells[ref].c : null;
+    const legend = Object.assign({}, RAYONS);
+    for (let r = 1; r <= 5; r++) for (let c = 16; c <= 20; c++) {
+      const ref = colName(c) + r, v = val(ref);
+      if (typeof v === 'string' && col(ref)) {
+        const nom = RAYON_NOMS[v.trim().toLowerCase()];
+        if (nom) legend[col(ref)] = nom;
+      }
+    }
+    const week = +name;
+    const b4 = val('B4');
+    const monday = guessMonday(week, typeof b4 === 'number' && b4 >= 1 && b4 <= 31 ? Math.round(b4) : null, today);
+    const people = [];
+    for (let r = 6; r <= 120; r++) {
+      const a = val('A' + r);
+      if (typeof a !== 'string') continue;
+      const label = a.replace(/\s+/g, ' ').trim();
+      if (!label) continue;
+      if (/maladie|cong[ée]s|hors circuit|^sp$|^sa$|total|pr[ée]vision/i.test(label) || val('B' + r) === 'Lundi') break;
+      if (!/[a-zà-ÿ]/i.test(label)) continue;
+      const days = JOURS.map((_, i) => {
+        const cs = colName(2 + i * 2), ce = colName(3 + i * 2);
+        const seg = [], codes = [];
+        for (const row of [r, r + 1]) {
+          const s = val(cs + row), e = val(ce + row);
+          const ms = toMinutes(s), me = toMinutes(e);
+          if (ms != null && me != null && (typeof s === 'number' || typeof s === 'string') && me !== ms) {
+            const k = col(cs + row) || col(ce + row);
+            seg.push([ms, me, legend[k] || '']);
+          } else {
+            for (const x of [s, e]) if (typeof x === 'string' && toMinutes(x) == null && x.trim()) {
+              const c = x.trim().toUpperCase();
+              if (!codes.includes(c)) codes.push(c);
+            }
+          }
+        }
+        const min = seg.reduce((t, [a, b]) => t + (b > a ? b - a : b + 1440 - a), 0);
+        return { d: iso(new Date(monday.getTime() + i * 864e5)), seg, codes, min };
+      });
+      people.push({ name: label, days });
+      r += 2;
+    }
+    const filled = people.some(p => p.days.some(d => d.seg.length || d.codes.length));
+    return { name, week, monday: iso(monday), people, filled };
+  }
+
+  async function readWorkbook(buf, today = new Date()) {
+    const z = await unzip(buf);
+    const wb = await z.read('xl/workbook.xml');
+    if (!wb) throw new Error("Ce fichier n'est pas un classeur Excel.");
+    const rels = await z.read('xl/_rels/workbook.xml.rels');
+    const relMap = {};
+    for (const t of rels.match(/<Relationship [^>]*>/g) || []) relMap[attr(t, 'Id')] = attr(t, 'Target');
+    const shared = parseShared(await z.read('xl/sharedStrings.xml'));
+    const fontOf = parseStyles((await z.read('xl/styles.xml')) || '');
+    const weeks = [];
+    for (const t of wb.match(/<sheet [^>]*>/g) || []) {
+      const name = attr(t, 'name'), rid = attr(t, 'r:id');
+      if (!/^\d{1,2}$/.test(name) || +name < 1 || +name > 53) continue;
+      let target = relMap[rid]; if (!target) continue;
+      target = target.startsWith('/') ? target.slice(1) : 'xl/' + target;
+      const xml = await z.read(target); if (!xml) continue;
+      weeks.push(readWeek(name, parseSheet(xml, shared, fontOf), today));
+    }
+    weeks.sort((a, b) => a.monday < b.monday ? -1 : 1);
+    return weeks;
+  }
+
+  /* ---------- Codes personnels et chiffrement ---------- */
+
+  const te = new TextEncoder();
+  const ALPHA = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const cr = () => g.crypto.subtle;
+  const b64 = u8 => { let s = ''; for (const b of u8) s += String.fromCharCode(b); return btoa(s); };
+  const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const hex = u8 => Array.from(u8, b => b.toString(16).padStart(2, '0')).join('');
+
+  const normName = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+  const normCode = c => (c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/O/g, '0').replace(/I/g, '1');
+  const showCode = c => c.slice(0, 4) + '-' + c.slice(4);
+
+  async function personCode(secret, name) {
+    const key = await cr().importKey('raw', te.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const sig = new Uint8Array(await cr().sign('HMAC', key, te.encode('horaire:' + normName(name))));
+    return Array.from(sig.slice(0, 8), b => ALPHA[b % 32]).join('');
+  }
+
+  async function idFor(code, salt) {
+    const h = await cr().digest('SHA-256', new Uint8Array([...salt, ...te.encode('id:' + code)]));
+    return hex(new Uint8Array(h)).slice(0, 24);
+  }
+  async function keyFor(code, salt, iter, usage) {
+    const base = await cr().importKey('raw', te.encode(code), 'PBKDF2', false, ['deriveKey']);
+    return cr().deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, [usage]);
+  }
+
+  /* Regroupe les semaines choisies par personne et produit le fichier horaires.json */
+  async function buildFile(secret, weeks, onProgress) {
+    const byPerson = new Map();
+    for (const w of weeks) for (const p of w.people) {
+      const k = normName(p.name);
+      if (!byPerson.has(k)) byPerson.set(k, { name: p.name, weeks: [] });
+      byPerson.get(k).weeks.push({ week: w.week, monday: w.monday, days: p.days });
+    }
+    const salt = g.crypto.getRandomValues(new Uint8Array(16));
+    const iter = 120000;
+    const entries = {};
+    const codes = [];
+    let i = 0;
+    for (const [, p] of byPerson) {
+      const code = await personCode(secret, p.name);
+      const key = await keyFor(code, salt, iter, 'encrypt');
+      const iv = g.crypto.getRandomValues(new Uint8Array(12));
+      const ct = new Uint8Array(await cr().encrypt({ name: 'AES-GCM', iv }, key, te.encode(JSON.stringify(p))));
+      entries[await idFor(code, salt)] = { iv: b64(iv), ct: b64(ct) };
+      codes.push({ name: p.name, code });
+      onProgress && onProgress(++i, byPerson.size);
+    }
+    const file = {
+      v: 1, updated: new Date().toISOString(), salt: b64(salt), iter,
+      weeks: weeks.map(w => ({ week: w.week, monday: w.monday })), entries
+    };
+    return { file, codes };
+  }
+
+  async function openFile(file, rawCode) {
+    const code = normCode(rawCode);
+    if (code.length !== 8) return { error: 'format' };
+    const salt = unb64(file.salt);
+    const e = file.entries[await idFor(code, salt)];
+    if (!e) return { error: 'inconnu' };
+    const key = await keyFor(code, salt, file.iter, 'decrypt');
+    const pt = await cr().decrypt({ name: 'AES-GCM', iv: unb64(e.iv) }, key, unb64(e.ct));
+    return { code, data: JSON.parse(new TextDecoder().decode(pt)) };
+  }
+
+  /* ---------- Affichage d'un horaire ---------- */
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const hm = m => Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0');
+  const dur = m => m ? Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : '') : '0h';
+  const RAY_CLASS = { 'Caisse': 'caisse', 'Charcuterie': 'charcu', 'Fruits & légumes': 'fl', 'Crémerie': 'creme', 'Traiteur': 'traiteur', 'Boulangerie': 'boul' };
+  const localISO = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const dayLabel = s => { const [y, m, d] = s.split('-').map(Number); return d + ' ' + MOIS[m - 1]; };
+  const weekRange = monday => {
+    const [y, m, d] = monday.split('-').map(Number);
+    const end = new Date(Date.UTC(y, m - 1, d + 6));
+    return 'du ' + dayLabel(monday) + ' au ' + dayLabel(iso(end));
+  };
+
+  /* Choisit la semaine à montrer d'abord : celle d'aujourd'hui, sinon la prochaine, sinon la dernière */
+  function pickWeek(weeks, today = localISO(new Date())) {
+    let idx = weeks.findIndex(w => w.days[0].d <= today && today <= w.days[6].d);
+    if (idx < 0) idx = weeks.findIndex(w => w.days[0].d > today);
+    if (idx < 0) idx = weeks.length - 1;
+    return idx;
+  }
+
+  function weekHTML(w, today = localISO(new Date())) {
+    const total = w.days.reduce((t, d) => t + d.min, 0);
+    const days = w.days.map((d, i) => {
+      const isToday = d.d === today, past = d.d < today;
+      const codes = d.codes.map(c => `<span class="code">${esc(CODES[c] || c)}</span>`).join('');
+      const rays = [...new Set(d.seg.map(s => s[2]))];
+      const one = rays.length === 1;
+      const pill = r => r ? `<span class="ray ${RAY_CLASS[r] || ''}">${esc(r)}</span>` : '';
+      const segs = d.seg.map(([a, b, r]) =>
+        `<div class="seg"><span class="t">${hm(a)} – ${hm(b)}</span>${one ? '' : pill(r)}</div>`).join('') +
+        (one && rays[0] ? `<div class="seg">${pill(rays[0])}</div>` : '');
+      const body = segs || codes ? segs + (codes ? `<div class="codes">${codes}</div>` : '') : '<div class="off">Repos</div>';
+      return `<li class="day${isToday ? ' today' : ''}${past ? ' past' : ''}${!d.seg.length ? ' free' : ''}">
+        <div class="dh"><span class="dn">${JOURS[i]}</span><span class="dd">${dayLabel(d.d)}</span>${isToday ? '<span class="now">Aujourd’hui</span>' : ''}${d.min ? `<span class="dm">${dur(d.min)}</span>` : ''}</div>
+        <div class="db">${body}</div></li>`;
+    }).join('');
+    return `<div class="wk-sum"><span>Semaine ${esc(w.week)}, ${weekRange(w.days[0].d)}</span><strong>${dur(total)} au total</strong></div><ol class="days">${days}</ol>`;
+  }
+
+  const api = { readWorkbook, buildFile, openFile, personCode, normCode, showCode, normName, weekHTML, pickWeek, weekRange, esc, dur, localISO };
+  g.Horaires = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})(globalThis);

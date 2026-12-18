@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Horaires, espace gérant</title>
+<meta name="claude:search" content="Espace gérant d'un site d'horaires : on dépose le fichier Excel des horaires, la page découpe chaque ligne par employé, donne à chacun un code personnel et publie l'horaire chiffré. Aperçu de l'horaire de chaque employé, messages WhatsApp avec le code. Outil de planning d'équipe.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+section.step{border-top:2px solid var(--ink);padding:18px 0 22px}
+section.step h2{display:flex;gap:10px;align-items:baseline}
+section.step h2 i{font-style:normal;color:var(--red)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.row>*{flex:1 1 180px}
+.drop{display:block;border:2px dashed var(--line);border-radius:16px;padding:26px 16px;text-align:center;background:var(--panel);cursor:pointer;margin-top:12px}
+.drop.on{border-color:var(--slate)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop strong{display:block;font-size:18px}
+.wlist{display:grid;gap:6px;margin-top:12px;max-height:280px;overflow:auto}
+.wlist label{display:flex;gap:10px;align-items:center;font-weight:400;background:var(--panel);border-radius:10px;padding:10px 12px;margin:0;min-height:44px}
+.wlist input{width:22px;min-height:22px;height:22px;flex:none;accent-color:var(--slate)}
+.ppl{list-style:none;margin:12px 0 0;padding:0}
+.ppl li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ppl .nm{flex:1 1 9em;font-weight:600}
+.ppl code{font-size:18px;font-weight:700;letter-spacing:.06em;font-family:ui-monospace,Menlo,monospace}
+.ppl button,.ppl .btn{min-height:40px;padding:0 12px;font-size:14px}
+.ok{color:#2b7a2b;font-weight:600}
+details{margin-top:14px;background:var(--panel);border-radius:12px;padding:12px 14px}
+details summary{cursor:pointer;font-weight:600;min-height:28px}
+details .row{margin-top:10px}
+.pv{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 16px 12px;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="top"><div class="in"><b>Horaires, espace gérant</b></div></div>
+<main>
+  <div class="hello">
+    <h1>Publier l’horaire de la semaine</h1>
+    <p>Dépose ton fichier Excel. La page découpe chaque ligne par personne, chiffre l’horaire de chacun avec son code, et le met en ligne. Le fichier Excel ne quitte pas ton appareil.</p>
+  </div>
+
+  <section class="step">
+    <h2><i>1</i>Ta clé de gérant</h2>
+    <p class="note">Les codes des employés sont fabriqués à partir de cette clé. Garde toujours la même : les codes restent alors identiques d’une semaine à l’autre. Si tu la changes, tous les codes changent.</p>
+    <div class="row">
+      <input id="secret" type="password" autocomplete="off" placeholder="Ta clé secrète">
+      <button class="alt" id="showSecret" type="button">Afficher</button>
+      <button class="alt" id="newSecret" type="button">Créer une clé</button>
+    </div>
+    <p class="msg" id="secretMsg"></p>
+  </section>
+
+  <section class="step">
+    <h2><i>2</i>Ton fichier Excel</h2>
+    <label class="drop" id="drop">
+      <input id="xl" type="file" accept=".xlsx,.xlsm,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      <strong id="dropT">Choisir le fichier horaires (.xlsm)</strong>
+      <span class="note" id="dropS">ou le glisser ici</span>
+    </label>
+    <p class="msg" id="xlMsg"></p>
+    <div id="weeksBox" hidden>
+      <p class="note">Coche les semaines à publier. Les employés verront uniquement celles-ci.</p>
+      <div class="wlist" id="wlist"></div>
+    </div>
+  </section>
+
+  <section class="step" id="pplBox" hidden>
+    <h2><i>3</i>Les employés et leurs codes</h2>
+    <p class="note">Envoie son code à chaque personne une seule fois. Le lien ouvre directement son horaire.</p>
+    <div class="row"><div><label for="site">Adresse du site employés</label><input id="site" placeholder="https://…/index.html" inputmode="url"></div></div>
+    <ul class="ppl" id="ppl"></ul>
+  </section>
+
+  <section class="step" id="pvBox" hidden>
+    <h2><i>4</i>Vérifier un horaire</h2>
+    <div class="row"><select id="who" aria-label="Employé à vérifier"></select></div>
+    <div class="pv" id="pv"></div>
+  </section>
+
+  <section class="step" id="pubBox" hidden>
+    <h2><i>5</i>Mettre en ligne</h2>
+    <div class="row">
+      <button id="pub" type="button">Publier l’horaire</button>
+      <button class="alt" id="dl" type="button">Télécharger horaires.json</button>
+    </div>
+    <p class="msg" id="pubMsg" role="status"></p>
+    <details id="ghBox">
+      <summary>Réglages de publication (GitHub)</summary>
+      <p class="note">À remplir une seule fois. Le jeton reste uniquement sur cet appareil.</p>
+      <div class="row">
+        <div><label for="repo">Dépôt (compte/nom)</label><input id="repo" placeholder="moncompte/horaires" autocapitalize="off" spellcheck="false"></div>
+        <div><label for="ghToken">Jeton d’accès GitHub</label><input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…"></div>
+      </div>
+      <div class="row"><button class="alt" id="saveGh" type="button">Enregistrer</button></div>
+    </details>
+  </section>
+</main>
+<script src="horaires.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const ls = {
+    get: k => { try { return localStorage.getItem(k) || '' } catch { return '' } },
+    set: (k, v) => { try { localStorage.setItem(k, v) } catch {} }
+  };
+  const esc = Horaires.esc;
+  let weeks = [], codes = new Map();
+
+  /* 1. Clé */
+  $('secret').value = ls.get('h-secret');
+  $('secret').addEventListener('change', () => { ls.set('h-secret', $('secret').value.trim()); refreshCodes(); });
+  $('showSecret').onclick = () => { const s = $('secret'); s.type = s.type === 'password' ? 'text' : 'password'; $('showSecret').textContent = s.type === 'password' ? 'Afficher' : 'Masquer'; };
+  $('newSecret').onclick = () => {
+    if ($('secret').value && $('secretMsg').dataset.confirm !== '1') {
+      $('secretMsg').textContent = 'Attention : une nouvelle clé change les codes de tout le monde. Appuie encore une fois pour confirmer.';
+      $('secretMsg').dataset.confirm = '1'; return;
+    }
+    const a = 'abcdefghijkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(20));
+    $('secret').value = Array.from(r, b => a[b % a.length]).join('');
+    $('secret').type = 'text'; $('showSecret').textContent = 'Masquer';
+    ls.set('h-secret', $('secret').value);
+    $('secretMsg').dataset.confirm = '';
+    $('secretMsg').textContent = 'Clé créée et gardée sur cet appareil. Note-la quelque part en sécurité pour pouvoir publier depuis un autre appareil.';
+    refreshCodes();
+  };
+
+  /* 2. Excel */
+  const drop = $('drop');
+  ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('on'); }));
+  ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, () => drop.classList.remove('on')));
+  drop.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); });
+  $('xl').addEventListener('change', e => { if (e.target.files[0]) readFile(e.target.files[0]); });
+
+  async function readFile(f) {
+    $('xlMsg').textContent = ''; $('dropT').textContent = 'Lecture de ' + f.name + '…';
+    try {
+      weeks = (await Horaires.readWorkbook(await f.arrayBuffer())).filter(w => w.filled);
+      if (!weeks.length) throw new Error('Aucun onglet de semaine rempli trouvé (onglets nommés 1 à 52).');
+      $('dropT').textContent = f.name; $('dropS').textContent = weeks.length + ' semaines trouvées. Choisir un autre fichier';
+      const pre = new Set(weeks.slice(-2).map(w => w.name));
+      $('wlist').innerHTML = weeks.slice().reverse().map(w =>
+        `<label><input type="checkbox" value="${esc(w.name)}" ${pre.has(w.name) ? 'checked' : ''}> Semaine ${esc(w.week)}, ${esc(Horaires.weekRange(w.monday))} <span class="note">(${w.people.length} pers.)</span></label>`).join('');
+      $('weeksBox').hidden = false;
+      refresh();
+    } catch (e) {
+      $('dropT').textContent = 'Choisir le fichier horaires (.xlsm)';
+      $('xlMsg').textContent = e.message || 'Fichier illisible.';
+    }
+  }
+  $('wlist').addEventListener('change', refresh);
+  const chosen = () => { const s = new Set([...$('wlist').querySelectorAll('input:checked')].map(i => i.value)); return weeks.filter(w => s.has(w.name)); };
+
+  function people() {
+    const m = new Map();
+    for (const w of chosen()) for (const p of w.people) {
+      const k = Horaires.normName(p.name);
+      if (!m.has(k)) m.set(k, { name: p.name, weeks: [] });
+      m.get(k).weeks.push({ week: w.week, monday: w.monday, days: p.days });
+    }
+    return [...m.values()];
+  }
+
+  function refresh() {
+    const any = chosen().length > 0;
+    $('pplBox').hidden = $('pvBox').hidden = $('pubBox').hidden = !any;
+    if (!any) return;
+    const ps = people();
+    const prev = $('who').value;
+    $('who').innerHTML = ps.map(p => `<option>${esc(p.name)}</option>`).join('');
+    if (ps.some(p => p.name === prev)) $('who').value = prev;
+    preview();
+    refreshCodes();
+  }
+
+  /* 3. Codes */
+  const siteDefault = () => { const u = location.href.split('#')[0].replace(/admin\.html.*$/, ''); return /^https?:/.test(u) && !/claude\.ai|claudeusercontent/.test(u) ? u : ''; };
+  $('site').value = ls.get('h-site') || siteDefault();
+  $('site').addEventListener('change', () => { ls.set('h-site', $('site').value.trim()); refreshCodes(); });
+  const linkFor = c => { const s = $('site').value.trim(); return s ? s.replace(/#.*$/, '') + '#code-' + c : ''; };
+  const msgFor = (p, c) => {
+    const link = linkFor(c);
+    return `Bonjour ${p.name.split(' ').filter(x => x !== x.toUpperCase()).join(' ') || p.name}, voici ton accès à l’horaire.\n` +
+      (link ? `Ouvre ce lien : ${link}\n` : '') + `Ton code personnel : ${Horaires.showCode(c)}\nNe le partage pas : il donne accès à ton horaire.`;
+  };
+
+  async function refreshCodes() {
+    if ($('pplBox').hidden) return;
+    const secret = $('secret').value.trim();
+    if (!secret) { $('ppl').innerHTML = '<li class="note">Crée ou tape d’abord ta clé de gérant (étape 1).</li>'; return; }
+    codes = new Map();
+    const ps = people();
+    for (const p of ps) codes.set(p.name, await Horaires.personCode(secret, p.name));
+    $('ppl').innerHTML = ps.map((p, i) => {
+      const c = codes.get(p.name);
+      return `<li><span class="nm">${esc(p.name)}</span><code>${Horaires.showCode(c)}</code>
+        <button class="alt" type="button" data-copy="${i}">Copier le message</button>
+        <a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msgFor(p, c))}">WhatsApp</a></li>`;
+    }).join('');
+    $('ppl').onclick = async e => {
+      const b = e.target.closest('[data-copy]'); if (!b) return;
+      const p = ps[+b.dataset.copy];
+      try { await navigator.clipboard.writeText(msgFor(p, codes.get(p.name))); b.textContent = 'Copié'; }
+      catch { b.textContent = 'Copie impossible'; }
+      setTimeout(() => b.textContent = 'Copier le message', 1800);
+    };
+  }
+
+  /* 4. Aperçu */
+  $('who').addEventListener('change', preview);
+  function preview() {
+    const p = people().find(x => x.name === $('who').value);
+    if (!p) { $('pv').innerHTML = ''; return; }
+    $('pv').innerHTML = p.weeks.map(w => Horaires.weekHTML(w)).join('');
+  }
+
+  /* 5. Publication */
+  $('repo').value = ls.get('h-repo');
+  $('ghToken').value = ls.get('h-token');
+  $('saveGh').onclick = () => { ls.set('h-repo', $('repo').value.trim()); ls.set('h-token', $('ghToken').value.trim()); $('pubMsg').textContent = 'Réglages enregistrés sur cet appareil.'; };
+  if (!ls.get('h-repo')) $('ghBox').open = true;
+
+  async function build() {
+    const secret = $('secret').value.trim();
+    if (!secret) throw new Error('Il manque ta clé de gérant (étape 1).');
+    const w = chosen();
+    $('pubMsg').textContent = 'Chiffrement des horaires…';
+    const { file } = await Horaires.buildFile(secret, w, (i, n) => $('pubMsg').textContent = `Chiffrement des horaires… ${i} sur ${n}`);
+    return JSON.stringify(file);
+  }
+
+  $('dl').onclick = async () => {
+    try {
+      const json = await build();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+      a.download = 'horaires.json'; document.body.append(a); a.click(); a.remove();
+      $('pubMsg').textContent = 'Fichier horaires.json prêt. Mets-le à côté de la page employés sur ton hébergement.';
+    } catch (e) { $('pubMsg').textContent = e.message; }
+  };
+
+  $('pub').onclick = async () => {
+    const repo = ($('repo').value || ls.get('h-repo')).trim(), token = ($('ghToken').value || ls.get('h-token')).trim();
+    if (!repo || !token) { $('ghBox').open = true; $('pubMsg').textContent = 'Remplis d’abord les réglages de publication ci-dessous.'; return; }
+    $('pub').disabled = true;
+    try {
+      const json = await build();
+      $('pubMsg').textContent = 'Envoi en ligne…';
+      const url = `https://api.github.com/repos/${repo}/contents/horaires.json`;
+      const h = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' };
+      const cur = await fetch(url, { headers: h, cache: 'no-store' });
+      const sha = cur.ok ? (await cur.json()).sha : undefined;
+      const bytes = new TextEncoder().encode(json);
+      let bin = ''; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      const r = await fetch(url, { method: 'PUT', headers: h, body: JSON.stringify({ message: 'Horaire semaines ' + chosen().map(w => w.week).join(', '), content: btoa(bin), sha }) });
+      if (!r.ok) throw new Error(r.status === 401 || r.status === 403 || r.status === 404 ? 'GitHub a refusé l’envoi : vérifie le dépôt et le jeton.' : 'Erreur GitHub ' + r.status + '.');
+      $('pubMsg').innerHTML = '<span class="ok">Horaire publié.</span> Les employés le voient d’ici une minute environ.';
+    } catch (e) {
+      $('pubMsg').textContent = e.message === 'Failed to fetch' ? 'Connexion à GitHub impossible depuis cette page.' : e.message;
+    } finally { $('pub').disabled = false; }
+  };
+}
+</script>
+</body>
+</html>

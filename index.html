@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mon horaire</title>
+<meta name="claude:search" content="Page mobile où un employé tape son code personnel pour voir son horaire de travail de la semaine, jour par jour, avec les heures, le rayon et les congés. Chaque employé ne voit que son propre horaire. Style planning ou agenda de magasin.">
+<meta name="theme-color" content="#e3120b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mon horaire">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="top"><div class="in"><b>Mon horaire</b><button id="out" hidden>Changer de code</button></div></div>
+<main>
+  <section class="login" id="login">
+    <h1>Ton horaire, sur ton téléphone</h1>
+    <p class="note">Tape le code personnel que tu as reçu. Il reste enregistré sur ce téléphone, tu ne devras le taper qu’une fois.</p>
+    <form id="f" autocomplete="off">
+      <label for="code">Ton code</label>
+      <input id="code" name="horaire-code" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" maxlength="12">
+      <button id="go" type="submit">Voir mon horaire</button>
+      <p class="msg" id="err" role="alert"></p>
+    </form>
+  </section>
+  <section id="view" hidden>
+    <div class="hello"><h1 id="hi"></h1><p id="sub"></p></div>
+    <div class="tabs" id="tabs" role="group" aria-label="Semaines"></div>
+    <div id="week"></div>
+    <p class="note upd" id="upd"></p>
+  </section>
+</main>
+<script src="horaires.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const store = {
+    get() { try { return localStorage.getItem('horaire-code') } catch { return null } },
+    set(v) { try { v ? localStorage.setItem('horaire-code', v) : localStorage.removeItem('horaire-code') } catch {} }
+  };
+  let file = null, data = null, cur = 0;
+
+  async function load() {
+    if (file) return file;
+    const r = await fetch('horaires.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('fichier');
+    return file = await r.json();
+  }
+
+  function firstName(n) {
+    const parts = n.split(' ');
+    const low = parts.filter(p => p !== p.toUpperCase());
+    return (low.length ? low.join(' ') : parts[parts.length - 1]);
+  }
+
+  function show() {
+    $('login').hidden = true; $('view').hidden = false; $('out').hidden = false;
+    $('hi').textContent = 'Bonjour ' + firstName(data.name);
+    const weeks = data.weeks.map(w => ({ ...w, days: w.days }));
+    cur = Horaires.pickWeek(weeks);
+    $('sub').textContent = weeks.length > 1 ? 'Voici tes ' + weeks.length + ' semaines publiées.' : 'Voici ta semaine.';
+    $('tabs').innerHTML = weeks.map((w, i) => `<button type="button" data-i="${i}">Semaine ${Horaires.esc(w.week)}</button>`).join('');
+    $('tabs').hidden = weeks.length < 2;
+    drawWeek(weeks);
+    const d = new Date(file.updated);
+    $('upd').textContent = 'Horaire mis à jour le ' + d.toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' }) + ' à ' + d.toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' }) + '. En cas de doute, demande à ton responsable.';
+    $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { cur = +b.dataset.i; drawWeek(weeks); } };
+  }
+
+  function drawWeek(weeks) {
+    for (const b of $('tabs').children) b.setAttribute('aria-pressed', +b.dataset.i === cur);
+    $('week').innerHTML = Horaires.weekHTML(weeks[cur]);
+    const t = document.querySelector('.day.today');
+    if (t) t.scrollIntoView({ block: 'center' });
+  }
+
+  async function tryCode(raw, quiet) {
+    $('err').textContent = '';
+    $('go').disabled = true; $('go').textContent = 'Ouverture…';
+    try {
+      const f = await load();
+      const r = await Horaires.openFile(f, raw);
+      if (r.error) {
+        if (!quiet) $('err').textContent = r.error === 'format' ? 'Le code a 8 caractères, par exemple AB2C-D3EF.' : 'Code inconnu, ou tu n’as pas d’horaire cette semaine. Vérifie le code ou demande-le à ton responsable.';
+        if (quiet) store.set(null);
+        return;
+      }
+      data = r.data; store.set(r.code); show();
+    } catch (e) {
+      $('err').textContent = 'Impossible de charger l’horaire. Vérifie ta connexion et réessaie.';
+    } finally { $('go').disabled = false; $('go').textContent = 'Voir mon horaire'; }
+  }
+
+  $('f').addEventListener('submit', e => { e.preventDefault(); tryCode($('code').value); });
+  $('code').addEventListener('input', e => {
+    const c = Horaires.normCode(e.target.value).slice(0, 8);
+    e.target.value = c.length > 4 ? c.slice(0, 4) + '-' + c.slice(4) : c;
+  });
+  $('out').onclick = () => { store.set(null); data = null; $('view').hidden = true; $('login').hidden = false; $('out').hidden = true; $('code').value = ''; $('code').focus(); };
+
+  const fromLink = (location.hash.match(/^#code-([A-Za-z0-9]{8})$/) || [])[1];
+  if (fromLink) history.replaceState(null, '', location.pathname + location.search);
+  const saved = fromLink || store.get();
+  if (saved) { $('code').value = Horaires.showCode(Horaires.normCode(saved)); tryCode(saved, !fromLink); }
+}
+</script>
+</body>
+</html>
