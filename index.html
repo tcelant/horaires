@@ -126,7 +126,7 @@
   function drawWeek(instant) {
     for (const b of $('tabs').children) b.setAttribute('aria-pressed', +b.dataset.i === cur);
     $('prev').disabled = cur === 0; $('nextw').disabled = cur === weeks.length - 1;
-    $('week').innerHTML = H.balanceHTML(data.balance, weeks[cur].monday, balOpen) + H.weekHTML(weeks[cur]);
+    $('week').innerHTML = H.weekHTML(weeks[cur]) + H.balanceHTML(data.balance, weeks[cur].monday, balOpen);
     centerTab(instant);
   }
   /* Le cadre du solde s'ouvre et se referme en le touchant */
@@ -217,7 +217,7 @@
   if (appId && location.protocol === 'https:') {
     if (ios && !installed()) { pushCards(true); pushMsg('Sur iPhone, installe d’abord l’appli (carte ci-dessus), puis ouvre-la depuis l’écran d’accueil pour activer les notifications.'); document.querySelectorAll('[data-push-btn]').forEach(b => b.hidden = true); }
     else if (nativePush) {
-      pushCards(Notification.permission !== 'granted');
+      pushCards(true);
       if (Notification.permission === 'denied') pushMsg('Les notifications sont bloquées : autorise-les dans les réglages du téléphone, pour cette appli.');
       const base = location.pathname.replace(/[^/]*$/, '');
       window.OneSignalDeferred = window.OneSignalDeferred || [];

@@ -253,7 +253,7 @@ details .row{margin-top:10px}
   function preview() {
     const p = people().find(x => x.name === $('who').value);
     if (!p) { $('pv').innerHTML = ''; return; }
-    $('pv').innerHTML = p.weeks.map(w => Horaires.balanceHTML(p.balance, w.monday) + Horaires.weekHTML(w)).join('<hr>');
+    $('pv').innerHTML = p.weeks.map(w => Horaires.weekHTML(w) + Horaires.balanceHTML(p.balance, w.monday)).join('<hr>');
   }
 
   /* 5. Publication */
