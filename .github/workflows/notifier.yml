@@ -33,6 +33,12 @@ jobs:
             require("fs").writeFileSync("/tmp/body.json", JSON.stringify(body));
           '
           [ -f /tmp/body.json ] || exit 0
-          curl -sS --fail-with-body -X POST "https://api.onesignal.com/notifications?c=push" \
-            -H "Authorization: Key $API_KEY" -H "Content-Type: application/json" \
-            --data @/tmp/body.json
+          # Essaie les noms de segments par défaut de OneSignal, du plus récent au plus ancien
+          for seg in "Total Subscriptions" "Subscribed Users" "Active Subscriptions"; do
+            node -e 'const f="/tmp/body.json";const b=require(f);b.included_segments=[process.argv[1]];require("fs").writeFileSync(f,JSON.stringify(b))' "$seg"
+            out=$(curl -sS -X POST "https://api.onesignal.com/notifications?c=push" \
+              -H "Authorization: Key $API_KEY" -H "Content-Type: application/json" --data @/tmp/body.json)
+            echo "$seg -> $out"
+            case "$out" in *'"errors"'*) ;; *) exit 0 ;; esac
+          done
+          echo "Aucun abonné trouvé."
