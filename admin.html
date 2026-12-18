@@ -3,390 +3,369 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Horaires, espace gérant</title>
-<meta name="claude:search" content="Espace gérant d'un site d'horaires : on dépose le fichier Excel des horaires, la page découpe chaque ligne par employé, donne à chacun un code personnel et publie l'horaire chiffré. Aperçu de l'horaire de chaque employé, messages WhatsApp avec le code. Outil de planning d'équipe.">
+<title>Espace gérant</title>
+<meta name="claude:search" content="Espace gérant d'une application d'horaires : après la clé, planning de toute l'équipe pour la semaine en cours, onglet des codes des employés, import d'un nouvel horaire Excel et publication. Outil de planning d'équipe de magasin.">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a7a3e">
+<link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
 <link rel="stylesheet" href="style.css">
 <style>
-section.step{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:18px;margin:14px 0}
-.hello{padding:10px 0 4px}.hello p{color:var(--mute)}
-section.step h2{display:flex;gap:10px;align-items:baseline}
-section.step h2 i{font-style:normal;color:var(--red)}
+main{max-width:1240px}
+.bar .in{max-width:1240px}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:18px}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
-.row>*{flex:1 1 180px}
-.drop{display:block;border:2px dashed var(--line);border-radius:16px;padding:26px 16px;text-align:center;background:var(--panel);cursor:pointer;margin-top:12px}
-.drop.on{border-color:var(--slate)}
+.row>*{flex:1 1 200px}
+.small{min-height:40px;font-size:14px;padding:0 14px}
+
+/* Connexion */
+.gate{max-width:440px;margin:6vh auto 0}
+.gate .card{display:grid;gap:12px;margin-top:18px}
+#key{font-family:ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.04em}
+.linkish{background:none;color:var(--brand-ink);min-height:36px;padding:0;font-weight:600;font-size:14px;justify-self:start}
+
+/* Onglets */
+.top2{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 14px}
+.seg-tabs{display:flex;background:var(--panel);border-radius:14px;padding:4px;gap:4px}
+.seg-tabs button{background:none;color:var(--ink);min-height:40px;border-radius:10px;padding:0 16px;font-size:15px}
+.seg-tabs button[aria-selected=true]{background:var(--card);box-shadow:0 1px 3px #0000001a}
+.upl{display:flex;gap:8px;align-items:center}
+.upl button{min-height:44px}
+
+/* Planning */
+.wnav{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.wnav h2{flex:1;font-size:20px}
+.wnav h2 small{display:block;font:500 14px Inter,sans-serif;color:var(--mute);letter-spacing:0}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.stat{background:var(--card);border-radius:14px;padding:8px 14px;box-shadow:0 1px 2px #0000000d}
+.stat b{display:block;font:800 20px "Plus Jakarta Sans",Inter,sans-serif}
+.stat span{font-size:13px;color:var(--mute)}
+.grid-wrap{overflow-x:auto;background:var(--card);border-radius:20px;box-shadow:var(--shadow)}
+table.plan{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;font-size:13px}
+.plan th,.plan td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top;text-align:start}
+.plan thead th{position:sticky;top:0;background:var(--card);font-size:12px;color:var(--mute);font-weight:700;z-index:1}
+.plan thead th.today{color:var(--brand-ink)}
+.plan th.who{position:sticky;left:0;background:var(--card);z-index:2;min-width:118px;max-width:150px;font-size:14px;color:var(--ink);box-shadow:1px 0 0 var(--line)}
+@media(max-width:600px){.plan th.who{min-width:96px;font-size:13px}.stat b{font-size:17px}.stat{padding:6px 12px}.brand{font-size:16px}}
+.plan th.who small{display:block;font-weight:500;color:var(--mute);font-size:12px}
+.plan td.today{background:light-dark(#f2faf5,#14211a)}
+.plan tr:last-child>*{border-bottom:0}
+.pl{display:block;border-left:3px solid #9aa5ae;padding:1px 0 1px 6px;margin:2px 0;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.pl.caisse{border-color:#2f63c4}.pl.charcu{border-color:#d0641a}.pl.fl{border-color:#3f9a2e}
+.pl.creme{border-color:#e6aa00}.pl.traiteur{border-color:#7a35b0}.pl.boul{border-color:#c8389f}
+.pl i{font-style:normal;font-weight:500;color:var(--mute);font-size:11px;margin-left:4px}
+.cd{display:inline-block;background:var(--panel);border-radius:999px;padding:1px 8px;font-weight:600;font-size:12px}
+.nil{color:var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 2px 0;font-size:13px;color:var(--mute)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
+
+/* Codes */
+.codes-list{list-style:none;margin:0;padding:0}
+.codes-list li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.codes-list .nm{flex:1 1 12em;font-weight:600}
+.codes-list .nm small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.codes-list code{font:700 18px ui-monospace,Menlo,monospace;letter-spacing:.06em}
+.codes-list li.old{opacity:.6}
+
+/* Import (panneau) */
+.sheet{position:fixed;inset:0;z-index:20;background:#0007;display:flex;justify-content:flex-end}
+.panel{background:var(--bg);width:min(520px,100%);height:100%;overflow:auto;padding:18px 18px calc(28px + env(safe-area-inset-bottom));display:grid;gap:14px;align-content:start}
+.panel header{display:flex;justify-content:space-between;align-items:center}
+.drop{display:block;border:2px dashed var(--line);border-radius:16px;padding:26px 16px;text-align:center;background:var(--card);cursor:pointer}
+.drop.on{border-color:var(--brand-ink)}
 .drop input{position:absolute;opacity:0;width:1px;height:1px}
-.drop strong{display:block;font-size:18px}
-.wlist{display:grid;gap:6px;margin-top:12px;max-height:280px;overflow:auto}
-.wlist label{display:flex;gap:10px;align-items:center;font-weight:400;background:var(--panel);border-radius:10px;padding:10px 12px;margin:0;min-height:44px}
-.wlist input{width:22px;min-height:22px;height:22px;flex:none;accent-color:var(--slate)}
-.ppl{list-style:none;margin:12px 0 0;padding:0}
-.ppl li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
-.ppl .nm{flex:1 1 9em;font-weight:600}
-.ppl code{font-size:18px;font-weight:700;letter-spacing:.06em;font-family:ui-monospace,Menlo,monospace}
-.ppl button,.ppl .btn{min-height:40px;padding:0 12px;font-size:14px}
-.ppl .nm small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
-.ppl li.old{opacity:.7}
-#mailMsg{color:var(--ink);font-weight:500}
-.chk{display:flex;gap:10px;align-items:center;font-weight:600;margin:14px 0 0;min-height:44px}
-.chk input{width:22px;height:22px;min-height:22px;flex:none;accent-color:var(--slate)}
-.mrow{display:flex;gap:8px;flex:1 1 100%}
-.mrow input{min-height:40px;padding:6px 12px;flex:1 1 auto}
-.mrow .btn{flex:none}
-.btn[aria-disabled=true]{opacity:.45;cursor:default}
-.ok{color:#2b7a2b;font-weight:600}
-details{margin-top:14px;background:var(--panel);border-radius:12px;padding:12px 14px}
-details summary{cursor:pointer;font-weight:600;min-height:28px}
-details .row{margin-top:10px}
-.pv{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:6px 16px 12px;margin-top:12px}
+.drop strong{display:block;font-size:17px}
+.wlist{display:grid;gap:6px;max-height:300px;overflow:auto}
+.wlist label{display:flex;gap:10px;align-items:center;font-weight:400;background:var(--card);border-radius:10px;padding:10px 12px;margin:0;min-height:44px}
+.wlist input,.chk input{width:22px;min-height:22px;height:22px;flex:none;accent-color:var(--brand)}
+#pubMsg,#setMsg{color:var(--ink);font-weight:500}
 </style>
 </head>
 <body>
-<header class="bar"><div class="in"><span class="brand"><span class="mark" aria-hidden="true"><i></i></span>Espace gérant</span><a class="btn alt" href="index.html" style="min-height:40px;font-size:14px">Voir l’appli employés</a></div></header>
+<header class="bar"><div class="in">
+  <span class="brand"><span class="mark" aria-hidden="true"><i></i></span>Espace gérant</span>
+  <span class="upl"><a class="btn alt small" href="index.html">Appli</a><button class="alt small" id="lock" type="button" hidden>Verrouiller</button></span>
+</div></header>
 <main>
-  <div class="hello">
-    <h1>Publier l’horaire de la semaine</h1>
-    <p>Dépose ton fichier Excel. La page découpe chaque ligne par personne, chiffre l’horaire de chacun avec son code, et le met en ligne. Le fichier Excel ne quitte pas ton appareil.</p>
-  </div>
-
-  <section class="step">
-    <h2><i>1</i>Ta clé de gérant</h2>
-    <p class="note">Les codes des employés sont fabriqués à partir de cette clé. Garde toujours la même : les codes restent alors identiques d’une semaine à l’autre. Si tu la changes, tous les codes changent.</p>
-    <div class="row">
-      <input id="secret" type="password" autocomplete="off" placeholder="Ta clé secrète">
-      <button class="alt" id="showSecret" type="button">Afficher</button>
-      <button class="alt" id="newSecret" type="button">Créer une clé</button>
-    </div>
-    <p class="msg" id="secretMsg"></p>
+  <!-- 1. Clé -->
+  <section class="gate" id="gate">
+    <h1>Espace gérant</h1>
+    <p class="note">Entre ta clé de gérant pour voir l’horaire de toute l’équipe.</p>
+    <form class="card" id="gateF" autocomplete="off">
+      <label for="key">Ta clé de gérant</label>
+      <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button type="submit" id="enter">Entrer</button>
+      <p class="msg" id="gateMsg" role="alert"></p>
+      <button class="linkish" type="button" id="newKey">Je n’ai pas encore de clé : en créer une</button>
+    </form>
   </section>
 
-  <section class="step">
-    <h2><i>2</i>Ton fichier Excel</h2>
+  <!-- 2. Espace -->
+  <section id="app" hidden>
+    <div class="top2">
+      <div class="seg-tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="plan" type="button">Planning</button>
+        <button role="tab" aria-selected="false" data-tab="codes" type="button">Codes</button>
+        <button role="tab" aria-selected="false" data-tab="set" type="button">Réglages</button>
+      </div>
+      <button class="alt" id="openImport" type="button">Importer un horaire</button>
+    </div>
+
+    <div data-pane="plan">
+      <div class="wnav">
+        <button class="arrow" id="wPrev" type="button" aria-label="Semaine précédente">‹</button>
+        <h2 id="wTitle"></h2>
+        <button class="arrow" id="wNext" type="button" aria-label="Semaine suivante">›</button>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="grid-wrap"><table class="plan" id="plan"></table></div>
+      <div class="legend" id="legend"></div>
+      <p class="note" id="src" style="margin-top:12px"></p>
+    </div>
+
+    <div data-pane="codes" hidden>
+      <div class="card">
+        <p class="note" style="margin-top:0">Chaque employé ouvre l’appli et tape son code une seule fois. Le code ne change pas tant que ta clé et l’orthographe du nom restent les mêmes.</p>
+        <ul class="codes-list" id="codes"></ul>
+      </div>
+    </div>
+
+    <div data-pane="set" hidden>
+      <div class="card">
+        <h2>Publication (GitHub)</h2>
+        <div class="row">
+          <div><label for="repo">Dépôt (compte/nom)</label><input id="repo" placeholder="tcelant/horaires" autocapitalize="off" spellcheck="false"></div>
+          <div><label for="ghToken">Jeton d’accès GitHub</label><input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…"></div>
+        </div>
+        <div class="row"><div><label for="site">Adresse du site employés</label><input id="site" inputmode="url"></div></div>
+        <h2 style="margin-top:22px">Ta clé de gérant</h2>
+        <div class="row"><input id="keyShow" type="password" readonly><button class="alt small" id="keyEye" type="button" style="flex:0 0 auto">Afficher</button></div>
+        <div class="row"><button id="saveSet" type="button">Enregistrer</button></div>
+        <p class="msg" id="setMsg" role="status"></p>
+        <p class="note">Ces réglages restent uniquement sur cet appareil.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Import d'un nouvel horaire -->
+<div class="sheet" id="imp" hidden role="dialog" aria-modal="true" aria-labelledby="impT">
+  <div class="panel">
+    <header><h2 id="impT">Importer un horaire</h2><button class="alt small" id="closeImp" type="button">Fermer</button></header>
     <label class="drop" id="drop">
       <input id="xl" type="file" accept=".xlsx,.xlsm,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
-      <strong id="dropT">Choisir le fichier horaires (.xlsm)</strong>
+      <strong id="dropT">Choisir le fichier Excel</strong>
       <span class="note" id="dropS">ou le glisser ici</span>
     </label>
     <p class="msg" id="xlMsg"></p>
-    <div id="weeksBox" hidden>
-      <p class="note">Coche les semaines à publier. Chaque semaine cochée devient un onglet sur le téléphone des employés.</p>
-      <div class="row"><button class="alt" type="button" id="allW">Tout cocher</button><button class="alt" type="button" id="noW">Tout décocher</button></div>
-      <div class="wlist" id="wlist"></div>
+    <div id="impWeeks" hidden>
+      <p class="note" style="margin:0">Semaines à mettre en ligne (chacune devient un onglet dans l’appli) :</p>
+      <div class="row" style="margin-top:6px"><button class="alt small" type="button" id="allW">Tout cocher</button><button class="alt small" type="button" id="noW">Tout décocher</button></div>
+      <div class="wlist" id="wlist" style="margin-top:8px"></div>
+      <button id="pub" type="button" style="width:100%;margin-top:14px">Publier l’horaire</button>
+      <p class="note" style="margin-top:8px">Les employés qui ont activé les notifications sont prévenus automatiquement.</p>
+      <p class="msg" id="pubMsg" role="status"></p>
     </div>
-  </section>
+  </div>
+</div>
 
-  <section class="step" id="pplBox" hidden>
-    <h2><i>3</i>Les employés et leurs codes</h2>
-    <p class="note">Tape l’adresse e-mail de chacun une fois : elle reste enregistrée sur cet appareil. « Envoyer par mail » ouvre ta messagerie avec l’horaire de la dernière semaine cochée, le lien du site et son code : il ne reste qu’à appuyer sur Envoyer.</p>
-    <div class="row"><div><label for="site">Adresse du site employés</label><input id="site" placeholder="https://…/index.html" inputmode="url"></div></div>
-    <ul class="ppl" id="ppl"></ul>
-  </section>
-
-  <section class="step" id="pvBox" hidden>
-    <h2><i>4</i>Vérifier un horaire</h2>
-    <div class="row"><select id="who" aria-label="Employé à vérifier"></select></div>
-    <div class="pv" id="pv"></div>
-  </section>
-
-  <section class="step" id="pubBox">
-    <h2><i>5</i>Mettre en ligne</h2>
-    <div class="row">
-      <button id="pub" type="button">Publier l’horaire</button>
-      <button class="alt" id="dl" type="button">Télécharger horaires.json</button>
-    </div>
-    <label class="chk"><input type="checkbox" id="notify"> Prévenir par mail les employés après la publication</label>
-    <p class="msg" id="pubMsg" role="status"></p>
-    <p class="msg" id="mailMsg" role="status"></p>
-    <details id="ghBox">
-      <summary>Réglages de publication (GitHub)</summary>
-      <p class="note">À remplir une seule fois. Le jeton reste uniquement sur cet appareil.</p>
-      <div class="row">
-        <div><label for="repo">Dépôt (compte/nom)</label><input id="repo" placeholder="moncompte/horaires" autocapitalize="off" spellcheck="false"></div>
-        <div><label for="ghToken">Jeton d’accès GitHub</label><input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…"></div>
-      </div>
-      <div class="row"><button class="alt" id="saveGh" type="button">Enregistrer</button></div>
-    </details>
-    <details id="ejBox">
-      <summary>Réglages des mails automatiques (EmailJS)</summary>
-      <p class="note">À remplir une seule fois. Les mails partent de l’adresse du magasin reliée à EmailJS, jamais de ton adresse perso. Seules les personnes qui ont un horaire dans la dernière semaine cochée et une adresse e-mail (étape 3) reçoivent un mail.</p>
-      <div class="row">
-        <div><label for="ejService">Service ID</label><input id="ejService" placeholder="service_…" autocapitalize="off" spellcheck="false"></div>
-        <div><label for="ejTemplate">Template ID</label><input id="ejTemplate" placeholder="template_…" autocapitalize="off" spellcheck="false"></div>
-        <div><label for="ejKey">Public Key</label><input id="ejKey" autocapitalize="off" spellcheck="false" autocomplete="off"></div>
-      </div>
-      <div class="row"><button class="alt" id="saveEj" type="button">Enregistrer</button><button class="alt" id="sendNow" type="button">Envoyer les mails maintenant</button></div>
-    </details>
-  </section>
-</main>
 <script src="horaires.js"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
+  const H = Horaires, esc = H.esc;
   const ls = {
     get: k => { try { return localStorage.getItem(k) || '' } catch { return '' } },
     set: (k, v) => { try { localStorage.setItem(k, v) } catch {} }
   };
-  const esc = Horaires.esc;
-  let weeks = [], codes = new Map();
-  let mails = {}; try { mails = JSON.parse(ls.get('h-mails') || '{}') } catch {}
+  const SAVE = 'h-last-file';
+  const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+  const RAY = { 'Caisse': ['caisse', '#2f63c4'], 'Charcuterie': ['charcu', '#d0641a'], 'Fruits & légumes': ['fl', '#3f9a2e'], 'Crémerie': ['creme', '#e6aa00'], 'Traiteur': ['traiteur', '#7a35b0'], 'Boulangerie': ['boul', '#c8389f'] };
+  const CODES = { CP: 'Congé', F: 'Férié', MA: 'Maladie', CSS: 'Sans solde' };
+  const hm = m => Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0');
+  const sh = m => Math.floor(m / 60) + (m % 60 ? 'h' + String(m % 60).padStart(2, '0') : 'h');
 
-  /* 1. Clé */
-  $('secret').value = ls.get('h-secret');
-  $('secret').addEventListener('change', () => { ls.set('h-secret', $('secret').value.trim()); refreshCodes(); });
-  $('showSecret').onclick = () => { const s = $('secret'); s.type = s.type === 'password' ? 'text' : 'password'; $('showSecret').textContent = s.type === 'password' ? 'Afficher' : 'Masquer'; };
-  $('newSecret').onclick = () => {
-    if ($('secret').value && $('secretMsg').dataset.confirm !== '1') {
-      $('secretMsg').textContent = 'Attention : une nouvelle clé change les codes de tout le monde. Appuie encore une fois pour confirmer.';
-      $('secretMsg').dataset.confirm = '1'; return;
-    }
+  let secret = '', weeks = [], published = new Set(), cur = 0, srcLabel = '';
+
+  /* ---------- Clé ---------- */
+  $('key').value = ls.get('h-secret');
+  $('newKey').onclick = () => {
     const a = 'abcdefghijkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(20));
-    $('secret').value = Array.from(r, b => a[b % a.length]).join('');
-    $('secret').type = 'text'; $('showSecret').textContent = 'Masquer';
-    ls.set('h-secret', $('secret').value);
-    $('secretMsg').dataset.confirm = '';
-    $('secretMsg').textContent = 'Clé créée et gardée sur cet appareil. Note-la quelque part en sécurité pour pouvoir publier depuis un autre appareil.';
-    refreshCodes();
+    $('key').value = Array.from(r, b => a[b % a.length]).join(''); $('key').type = 'text';
+    $('gateMsg').textContent = 'Nouvelle clé créée : note-la en lieu sûr, puis touche Entrer. Attention, elle change tous les codes des employés.';
+  };
+  $('gateF').addEventListener('submit', async e => { e.preventDefault(); await enter($('key').value.trim()); });
+  $('lock').onclick = () => { $('app').hidden = true; $('gate').hidden = false; $('lock').hidden = true; $('key').value = ''; secret = ''; };
+
+  async function enter(k) {
+    if (!k) { $('gateMsg').textContent = 'Tape ta clé.'; return; }
+    $('enter').disabled = true; $('enter').textContent = 'Ouverture…'; $('gateMsg').textContent = '';
+    secret = k; ls.set('h-secret', k);
+    await loadData();
+    $('enter').disabled = false; $('enter').textContent = 'Entrer';
+    $('gate').hidden = true; $('app').hidden = false; $('lock').hidden = false;
+    draw();
+    if (!weeks.length) openImport();
+  }
+
+  /* ---------- Données : horaire en ligne (déchiffré avec la clé), sinon le dernier Excel importé ici ---------- */
+  async function loadData() {
+    weeks = []; published = new Set(); srcLabel = '';
+    try {
+      const f = await (await fetch('horaires.json?t=' + Date.now(), { cache: 'no-store' })).json();
+      published = new Set((f.weeks || []).map(w => w.monday));
+      const r = await H.openAdmin(f, secret);
+      if (r.weeks) {
+        weeks = r.weeks.filter(w => w.filled);
+        srcLabel = 'Horaire en ligne, publié le ' + new Date(f.updated).toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' }) + ' à ' + new Date(f.updated).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' }) + '.';
+      } else if (r.error === 'cle') srcLabel = 'Ta clé ne correspond pas à l’horaire en ligne.';
+    } catch {}
+    if (!weeks.length) {
+      try {
+        const last = JSON.parse(localStorage.getItem(SAVE) || 'null');
+        if (last && last.weeks && last.weeks.length) { weeks = last.weeks; srcLabel = 'Dernier fichier importé sur cet appareil : ' + last.label + '.'; }
+      } catch {}
+    }
+    weeks.sort((a, b) => a.monday < b.monday ? -1 : 1);
+    const today = H.localISO(new Date());
+    cur = weeks.findIndex(w => { const end = new Date(w.monday + 'T12:00:00'); end.setDate(end.getDate() + 6); return w.monday <= today && today <= H.localISO(end); });
+    if (cur < 0) cur = weeks.length - 1;
+  }
+
+  /* ---------- Onglets ---------- */
+  document.querySelector('.seg-tabs').onclick = e => {
+    const b = e.target.closest('[data-tab]'); if (!b) return;
+    document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === b));
+    document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== b.dataset.tab);
+    if (b.dataset.tab === 'codes') drawCodes();
+    if (b.dataset.tab === 'set') fillSettings();
   };
 
-  /* 2. Excel */
+  /* ---------- Planning de la semaine ---------- */
+  function draw() {
+    $('src').textContent = srcLabel;
+    if (!weeks.length) { $('wTitle').textContent = 'Aucun horaire pour le moment'; $('plan').innerHTML = ''; $('stats').innerHTML = ''; $('legend').innerHTML = ''; return; }
+    const w = weeks[cur];
+    $('wPrev').disabled = cur === 0; $('wNext').disabled = cur === weeks.length - 1;
+    $('wTitle').innerHTML = `Semaine ${esc(w.week)}<small>${esc(H.weekRange(w.monday))}${published.has(w.monday) ? ' · en ligne' : ' · pas encore publiée'}</small>`;
+    const today = H.localISO(new Date());
+    const ppl = w.people.filter(p => p.days.some(d => d.seg.length || d.codes.length));
+    const days = ppl[0] ? ppl[0].days.map(d => d.d) : [];
+    const head = `<thead><tr><th class="who">Équipe (${ppl.length})</th>${days.map((d, i) => `<th class="${d === today ? 'today' : ''}">${JOURS[i]} ${+d.slice(8)}</th>`).join('')}<th>Total</th></tr></thead>`;
+    const body = ppl.map(p => {
+      const tot = p.days.reduce((t, d) => t + d.min, 0);
+      const cells = p.days.map(d => {
+        const segs = d.seg.map(([a, b, r]) => `<span class="pl ${RAY[r] ? RAY[r][0] : ''}"${r ? ` title="${esc(r)}"` : ''}>${hm(a)}–${hm(b)}</span>`).join('');
+        const cds = d.codes.map(c => `<span class="cd">${esc(CODES[c] || c)}</span>`).join(' ');
+        return `<td class="${d.d === today ? 'today' : ''}">${segs || cds ? segs + cds : '<span class="nil">—</span>'}</td>`;
+      }).join('');
+      const sol = p.solde != null ? `<small>Solde ${H.sdur(p.solde)}</small>` : '';
+      return `<tr><th class="who">${esc(p.name)}${sol}</th>${cells}<td><b>${sh(tot)}</b></td></tr>`;
+    }).join('');
+    $('plan').innerHTML = head + '<tbody>' + body + '</tbody>';
+    const hours = ppl.reduce((t, p) => t + p.days.reduce((a, d) => a + d.min, 0), 0);
+    const off = ppl.reduce((t, p) => t + p.days.filter(d => d.codes.some(c => c === 'CP' || c === 'MA')).length, 0);
+    const ti = days.indexOf(today);
+    const todayN = ti >= 0 ? ppl.filter(p => p.days[ti].seg.length).length : null;
+    $('stats').innerHTML = [[sh(hours), 'heures planifiées'], [ppl.length, 'personnes'], ...(todayN != null ? [[todayN, 'au travail aujourd’hui']] : []), [off, 'jours de congé ou maladie']]
+      .map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+    $('legend').innerHTML = Object.entries(RAY).map(([n, [, c]]) => `<span style="--c:${c}">${esc(n)}</span>`).join('') + '<span style="--c:#9aa5ae">Polyvalent</span>';
+  }
+  $('wPrev').onclick = () => { if (cur > 0) { cur--; draw(); } };
+  $('wNext').onclick = () => { if (cur < weeks.length - 1) { cur++; draw(); } };
+
+  /* ---------- Codes ---------- */
+  const siteURL = () => ls.get('h-site') || (/^https?:/.test(location.href) ? location.href.split('#')[0].replace(/admin\.html.*$/, '') : '');
+  async function drawCodes() {
+    if (!weeks.length) { $('codes').innerHTML = '<li class="note">Importe d’abord un horaire.</li>'; return; }
+    const ps = [...H.groupPeople(weeks, weeks).values()].map(p => ({ ...p, last: p.weeks.reduce((m, w) => w.monday > m.monday ? w : m) }))
+      .sort((a, b) => a.last.monday === b.last.monday ? a.name.localeCompare(b.name) : a.last.monday < b.last.monday ? 1 : -1);
+    const latest = ps[0].last.monday;
+    const rows = [];
+    for (const p of ps) {
+      const c = await H.personCode(secret, p.name), old = p.last.monday !== latest;
+      rows.push(`<li${old ? ' class="old"' : ''}><span class="nm">${esc(p.name)}${old ? `<small>dernier horaire : semaine ${esc(p.last.week)}</small>` : ''}</span><code>${H.showCode(c)}</code>
+        <button class="alt small" type="button" data-copy="${esc(siteURL() + '#code-' + c)}">Copier son lien</button></li>`);
+    }
+    $('codes').innerHTML = rows.join('');
+  }
+  $('codes').onclick = async e => {
+    const b = e.target.closest('[data-copy]'); if (!b) return;
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Lien copié'; } catch { b.textContent = 'Copie impossible'; }
+    setTimeout(() => b.textContent = 'Copier son lien', 1800);
+  };
+
+  /* ---------- Réglages ---------- */
+  function fillSettings() {
+    $('repo').value = ls.get('h-repo'); $('ghToken').value = ls.get('h-token'); $('site').value = siteURL(); $('keyShow').value = secret;
+  }
+  $('keyEye').onclick = () => { const k = $('keyShow'); k.type = k.type === 'password' ? 'text' : 'password'; $('keyEye').textContent = k.type === 'password' ? 'Afficher' : 'Masquer'; };
+  $('saveSet').onclick = () => { ls.set('h-repo', $('repo').value.trim()); ls.set('h-token', $('ghToken').value.trim()); ls.set('h-site', $('site').value.trim()); $('setMsg').textContent = 'Réglages enregistrés.'; };
+
+  /* ---------- Import et publication ---------- */
+  let draft = [], draftLabel = '';
+  function openImport() { $('imp').hidden = false; }
+  $('openImport').onclick = openImport;
+  $('closeImp').onclick = () => $('imp').hidden = true;
+  $('imp').onclick = e => { if (e.target === $('imp')) $('imp').hidden = true; };
   const drop = $('drop');
   ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('on'); }));
   ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, () => drop.classList.remove('on')));
   drop.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); });
   $('xl').addEventListener('change', e => { if (e.target.files[0]) readFile(e.target.files[0]); });
 
-  /* Le dernier fichier importé reste sur cet appareil : la page s'ouvre directement dessus, sans réimporter */
-  const SAVE = 'h-last-file';
-  function save(label) {
-    try { localStorage.setItem(SAVE, JSON.stringify({ label, at: Date.now(), weeks, checked: chosen().map(w => w.name) })); } catch {}
-  }
-  function showWeeks(label, checked) {
-    const pre = new Set(checked || weeks.map(w => w.name));
-    $('dropT').textContent = label;
-    $('dropS').textContent = weeks.length + ' semaines. Toucher pour importer un nouveau fichier';
-    $('wlist').innerHTML = weeks.slice().reverse().map(w =>
-      `<label><input type="checkbox" value="${esc(w.name)}" ${pre.has(w.name) ? 'checked' : ''}> Semaine ${esc(w.week)}, ${esc(Horaires.weekRange(w.monday))} <span class="note">(${w.people.length} pers.)</span></label>`).join('');
-    $('weeksBox').hidden = false;
-    refresh();
-  }
   async function readFile(f) {
-    $('xlMsg').textContent = ''; $('dropT').textContent = 'Lecture de ' + f.name + '…';
+    $('xlMsg').textContent = ''; $('pubMsg').textContent = ''; $('dropT').textContent = 'Lecture de ' + f.name + '…';
     try {
-      weeks = (await Horaires.readWorkbook(await f.arrayBuffer())).filter(w => w.filled);
-      if (!weeks.length) throw new Error('Aucun onglet de semaine rempli trouvé (onglets nommés 1 à 52).');
-      showWeeks(f.name);
-      save(f.name);
-    } catch (e) {
-      $('dropT').textContent = 'Choisir le fichier horaires (.xlsm)';
-      $('xlMsg').textContent = e.message || 'Fichier illisible.';
-    }
+      draft = (await H.readWorkbook(await f.arrayBuffer())).filter(w => w.filled);
+      if (!draft.length) throw new Error('Aucun onglet de semaine rempli trouvé (onglets nommés 1 à 52).');
+      /* Un fichier d'une ou deux semaines complète l'historique déjà en ligne */
+      const byMonday = new Map(weeks.map(w => [w.monday, w]));
+      for (const w of draft) byMonday.set(w.monday, w);
+      draft = [...byMonday.values()].sort((a, b) => a.monday < b.monday ? -1 : 1);
+      draftLabel = f.name;
+      $('dropT').textContent = f.name; $('dropS').textContent = 'Toucher pour choisir un autre fichier';
+      $('wlist').innerHTML = draft.slice().reverse().map(w =>
+        `<label><input type="checkbox" value="${esc(w.monday)}" checked> Semaine ${esc(w.week)}, ${esc(H.weekRange(w.monday))}</label>`).join('');
+      $('impWeeks').hidden = false;
+    } catch (e) { $('dropT').textContent = 'Choisir le fichier Excel'; $('xlMsg').textContent = e.message || 'Fichier illisible.'; }
   }
-  $('wlist').addEventListener('change', () => { refresh(); save($('dropT').textContent); });
-  const setAll = v => { $('wlist').querySelectorAll('input').forEach(i => i.checked = v); refresh(); save($('dropT').textContent); };
+  const setAll = v => $('wlist').querySelectorAll('input').forEach(i => i.checked = v);
   $('allW').onclick = () => setAll(true); $('noW').onclick = () => setAll(false);
-  const chosen = () => { const s = new Set([...$('wlist').querySelectorAll('input:checked')].map(i => i.value)); return weeks.filter(w => s.has(w.name)); };
-
-  /* Les personnes de la semaine la plus récente d'abord, les anciens ensuite */
-  const people = () => [...Horaires.groupPeople(chosen(), weeks).values()]
-    .map(p => ({ ...p, last: p.weeks.reduce((m, w) => w.monday > m.monday ? w : m) }))
-    .sort((a, b) => a.last.monday === b.last.monday ? a.name.localeCompare(b.name) : a.last.monday < b.last.monday ? 1 : -1);
-
-  function refresh() {
-    const any = chosen().length > 0;
-    $('pplBox').hidden = $('pvBox').hidden = !any;
-    if (!any) return;
-    const ps = people();
-    const prev = $('who').value;
-    $('who').innerHTML = ps.map(p => `<option>${esc(p.name)}</option>`).join('');
-    if (ps.some(p => p.name === prev)) $('who').value = prev;
-    preview();
-    refreshCodes();
-  }
-
-  /* 3. Codes */
-  const siteDefault = () => { const u = location.href.split('#')[0].replace(/admin\.html.*$/, ''); return /^https?:/.test(u) && !/claude\.ai|claudeusercontent/.test(u) ? u : ''; };
-  $('site').value = ls.get('h-site') || siteDefault();
-  $('site').addEventListener('change', () => { ls.set('h-site', $('site').value.trim()); refreshCodes(); });
-  const linkFor = c => { const s = $('site').value.trim(); return s ? s.replace(/#.*$/, '') + '#code-' + c : ''; };
-
-  const validMail = to => /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(to);
-  /* Le mail d'une personne : son horaire de la dernière semaine cochée, solde, lien et code */
-  function mailFor(p) {
-    const c = codes.get(p.name), to = (mails[Horaires.normName(p.name)] || '').trim();
-    const w = p.last;
-    const fn = p.name.split(' ').filter(x => x !== x.toUpperCase()).join(' ') || p.name;
-    const link = linkFor(c);
-    const body = `Bonjour ${fn},\n\nTon horaire de la semaine ${w.week} (${Horaires.weekRange(w.monday)}) est prêt :\n\n${Horaires.weekText(w, p.balance)}\n\n` +
-      (link ? `Toutes tes semaines sur ton téléphone : ${link}\n` : '') + `Ton code personnel : ${Horaires.showCode(c)}`;
-    return { to, ok: validMail(to) && !!c, name: p.name, fn, subject: 'Ton horaire, semaine ' + w.week, body, link,
-      html: c ? Horaires.mailHTML(w, p.balance, { fn, link, code: c }) : '' };
-  }
-
-  async function refreshCodes() {
-    if ($('pplBox').hidden) return;
-    const secret = $('secret').value.trim();
-    if (!secret) { $('ppl').innerHTML = '<li class="note">Crée ou tape d’abord ta clé de gérant (étape 1).</li>'; return; }
-    codes = new Map();
-    const ps = people();
-    for (const p of ps) codes.set(p.name, await Horaires.personCode(secret, p.name));
-    $('ppl').innerHTML = ps.map((p, i) => {
-      const c = codes.get(p.name);
-      const old = p.last.monday !== ps[0].last.monday;
-      return `<li${old ? ' class="old"' : ''}><span class="nm">${esc(p.name)}${old ? `<small>dernier horaire : semaine ${esc(p.last.week)}</small>` : ''}</span><code>${Horaires.showCode(c)}</code>
-        <span class="mrow"><input type="email" data-mail="${i}" placeholder="adresse e-mail" autocomplete="off" inputmode="email" aria-label="E-mail de ${esc(p.name)}" value="${esc(mails[Horaires.normName(p.name)] || '')}">
-        <a class="btn" data-send="${i}" href="#" aria-disabled="true">Envoyer par mail</a></span></li>`;
-    }).join('');
-    const mailLink = i => {
-      const m = mailFor(ps[i]);
-      const a = $('ppl').querySelector(`[data-send="${i}"]`);
-      a.setAttribute('aria-disabled', !m.ok);
-      a.href = m.ok ? `mailto:${encodeURIComponent(m.to)}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}` : '#';
-    };
-    ps.forEach((_, i) => mailLink(i));
-    $('ppl').oninput = e => {
-      const m = e.target.closest('[data-mail]'); if (!m) return;
-      const k = Horaires.normName(ps[+m.dataset.mail].name);
-      mails[k] = m.value.trim(); ls.set('h-mails', JSON.stringify(mails));
-      mailLink(+m.dataset.mail);
-    };
-    $('ppl').onclick = e => {
-      const s = e.target.closest('[data-send]');
-      if (s && s.getAttribute('aria-disabled') === 'true') { e.preventDefault(); s.closest('li').querySelector('input').focus(); return; }
-    };
-  }
-
-  /* 4. Aperçu */
-  $('who').addEventListener('change', preview);
-  function preview() {
-    const p = people().find(x => x.name === $('who').value);
-    if (!p) { $('pv').innerHTML = ''; return; }
-    $('pv').innerHTML = p.weeks.map(w => Horaires.weekHTML(w) + Horaires.balanceHTML(p.balance, w.monday)).join('<hr>');
-  }
-
-  /* 5. Publication */
-  $('repo').value = ls.get('h-repo');
-  $('ghToken').value = ls.get('h-token');
-  $('saveGh').onclick = () => { ls.set('h-repo', $('repo').value.trim()); ls.set('h-token', $('ghToken').value.trim()); $('pubMsg').textContent = 'Réglages enregistrés sur cet appareil.'; };
-  if (!ls.get('h-repo')) $('ghBox').open = true;
-
-  const ej = { service: 'h-ej-service', template: 'h-ej-template', key: 'h-ej-key' };
-  $('ejService').value = ls.get(ej.service); $('ejTemplate').value = ls.get(ej.template); $('ejKey').value = ls.get(ej.key);
-  const ejReady = () => ls.get(ej.service) && ls.get(ej.template) && ls.get(ej.key);
-  $('notify').checked = !!ejReady() && ls.get('h-notify') !== '0';
-  $('notify').onchange = () => { ls.set('h-notify', $('notify').checked ? '1' : '0'); if ($('notify').checked && !ejReady()) $('ejBox').open = true; };
-  $('saveEj').onclick = () => {
-    ls.set(ej.service, $('ejService').value.trim()); ls.set(ej.template, $('ejTemplate').value.trim()); ls.set(ej.key, $('ejKey').value.trim());
-    $('mailMsg').textContent = ejReady() ? 'Réglages des mails enregistrés sur cet appareil.' : 'Il manque un des trois champs.';
-    if (ejReady()) { $('notify').checked = true; ls.set('h-notify', '1'); }
-  };
-  const wait = ms => new Promise(r => setTimeout(r, ms));
-
-  async function sendAll() {
-    if (!ejReady()) { $('ejBox').open = true; $('mailMsg').textContent = 'Remplis d’abord les réglages des mails automatiques ci-dessous.'; return; }
-    await refreshCodes();
-    const ps = people(); if (!ps.length) return;
-    const latest = ps[0].last.monday;
-    const current = ps.filter(p => p.last.monday === latest);
-    const list = current.map(mailFor).filter(m => m.ok);
-    const noMail = current.length - list.length;
-    if (!list.length) { $('mailMsg').textContent = 'Aucune adresse e-mail remplie (étape 3) : aucun mail envoyé.'; return; }
-    const fails = [];
-    $('sendNow').disabled = true;
-    for (let i = 0; i < list.length; i++) {
-      const m = list[i];
-      $('mailMsg').textContent = `Envoi des mails… ${i + 1} sur ${list.length}`;
-      try {
-        const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ service_id: ls.get(ej.service), template_id: ls.get(ej.template), user_id: ls.get(ej.key),
-            template_params: { to_email: m.to, to_name: m.fn, subject: m.subject, message: m.html, site_link: m.link } })
-        });
-        if (!r.ok) fails.push(m.name + ' (' + (await r.text()).slice(0, 80) + ')');
-      } catch { fails.push(m.name + ' (connexion impossible)'); }
-      if (i < list.length - 1) await wait(1100);
-    }
-    $('sendNow').disabled = false;
-    const sent = list.length - fails.length;
-    $('mailMsg').innerHTML = `<span class="ok">${sent} mail${sent > 1 ? 's' : ''} envoyé${sent > 1 ? 's' : ''}.</span>` +
-      (fails.length ? ' Échec pour : ' + esc(fails.join(', ')) + '.' : '') +
-      (noMail ? ` ${noMail} personne${noMail > 1 ? 's' : ''} sans adresse e-mail.` : '');
-  }
-  $('sendNow').onclick = sendAll;
-
-  async function build() {
-    if (!chosen().length) throw new Error('Importe d’abord ton fichier Excel (étape 2) et coche au moins une semaine.');
-    const secret = $('secret').value.trim();
-    if (!secret) throw new Error('Il manque ta clé de gérant (étape 1).');
-    const w = chosen();
-    $('pubMsg').textContent = 'Chiffrement des horaires…';
-    const { file } = await Horaires.buildFile(secret, w, (i, n) => $('pubMsg').textContent = `Chiffrement des horaires… ${i} sur ${n}`, weeks);
-    return JSON.stringify(file);
-  }
-
-  $('dl').onclick = async () => {
-    try {
-      const json = await build();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-      a.download = 'horaires.json'; document.body.append(a); a.click(); a.remove();
-      $('pubMsg').textContent = 'Fichier horaires.json prêt. Mets-le à côté de la page employés sur ton hébergement.';
-    } catch (e) { $('pubMsg').textContent = e.message; }
-  };
-
-  /* À l'ouverture : le dernier Excel importé sur cet appareil, sinon l'horaire en ligne (déchiffré avec ta clé) */
-  async function fromOnline() {
-    const secret = $('secret').value.trim();
-    if (!secret || weeks.length) return;
-    $('dropT').textContent = 'Chargement de l’horaire en ligne…';
-    try {
-      const f = await (await fetch('horaires.json?t=' + Date.now(), { cache: 'no-store' })).json();
-      const r = await Horaires.openAdmin(f, secret);
-      if (r.weeks) {
-        weeks = r.weeks.filter(w => w.filled);
-        const d = new Date(f.updated);
-        const online = new Set((f.weeks || []).map(w => String(w.week)));
-        showWeeks('Horaire en ligne, publié le ' + d.toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' }), weeks.filter(w => online.has(String(w.week))).map(w => w.name));
-        return;
-      }
-      $('xlMsg').textContent = r.error === 'cle' ? 'Ta clé ne correspond pas à l’horaire en ligne : vérifie-la à l’étape 1.' : 'L’horaire en ligne a été publié avec une ancienne version : dépose ton Excel une fois.';
-    } catch { }
-    $('dropT').textContent = 'Choisir le fichier horaires (.xlsm)';
-  }
-  try {
-    const last = JSON.parse(localStorage.getItem(SAVE) || 'null');
-    if (last && last.weeks && last.weeks.length) {
-      weeks = last.weeks;
-      const d = new Date(last.at);
-      showWeeks(last.label + ' (importé le ' + d.toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' }) + ')', last.checked);
-    }
-  } catch {}
-  fromOnline();
-  $('secret').addEventListener('change', fromOnline);
 
   $('pub').onclick = async () => {
-    const repo = ($('repo').value || ls.get('h-repo')).trim(), token = ($('ghToken').value || ls.get('h-token')).trim();
-    if (!repo || !token) { $('ghBox').open = true; $('pubMsg').textContent = 'Remplis d’abord les réglages de publication ci-dessous.'; return; }
+    const pick = new Set([...$('wlist').querySelectorAll('input:checked')].map(i => i.value));
+    const chosen = draft.filter(w => pick.has(w.monday));
+    if (!chosen.length) { $('pubMsg').textContent = 'Coche au moins une semaine.'; return; }
+    const repo = ls.get('h-repo'), token = ls.get('h-token');
+    if (!repo || !token) { $('pubMsg').textContent = 'Remplis d’abord le dépôt et le jeton GitHub dans l’onglet Réglages.'; return; }
     $('pub').disabled = true;
     try {
-      const json = await build();
+      $('pubMsg').textContent = 'Chiffrement des horaires…';
+      const { file } = await H.buildFile(secret, chosen, (i, n) => $('pubMsg').textContent = `Chiffrement des horaires… ${i} sur ${n}`, draft);
+      const json = JSON.stringify(file);
       $('pubMsg').textContent = 'Envoi en ligne…';
       const url = `https://api.github.com/repos/${repo}/contents/horaires.json`;
       const h = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' };
-      const cur = await fetch(url, { headers: h, cache: 'no-store' });
-      const sha = cur.ok ? (await cur.json()).sha : undefined;
+      const cur0 = await fetch(url, { headers: h, cache: 'no-store' });
+      const sha = cur0.ok ? (await cur0.json()).sha : undefined;
       const bytes = new TextEncoder().encode(json);
       let bin = ''; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
-      const r = await fetch(url, { method: 'PUT', headers: h, body: JSON.stringify({ message: 'Horaire semaines ' + chosen().map(w => w.week).join(', '), content: btoa(bin), sha }) });
-      if (!r.ok) throw new Error(r.status === 401 || r.status === 403 || r.status === 404 ? 'GitHub a refusé l’envoi : vérifie le dépôt et le jeton.' : 'Erreur GitHub ' + r.status + '.');
-      $('pubMsg').innerHTML = '<span class="ok">Horaire publié.</span> Les employés le voient d’ici une minute environ.';
-      if ($('notify').checked) await sendAll();
+      const r = await fetch(url, { method: 'PUT', headers: h, body: JSON.stringify({ message: 'Horaire semaines ' + chosen.map(w => w.week).join(', '), content: btoa(bin), sha }) });
+      if (!r.ok) throw new Error(r.status === 401 || r.status === 403 || r.status === 404 ? 'GitHub a refusé l’envoi : vérifie le dépôt et le jeton (onglet Réglages).' : 'Erreur GitHub ' + r.status + '.');
+      try { localStorage.setItem(SAVE, JSON.stringify({ label: draftLabel, at: Date.now(), weeks: draft })); } catch {}
+      weeks = draft; published = new Set(chosen.map(w => w.monday));
+      srcLabel = 'Horaire publié à l’instant (visible par les employés d’ici une minute).';
+      cur = weeks.length - 1; draw();
+      $('pubMsg').innerHTML = '<span class="ok">Horaire publié.</span> Les employés le voient d’ici une minute.';
     } catch (e) {
-      $('pubMsg').textContent = e.message === 'Failed to fetch' ? 'Connexion à GitHub impossible depuis cette page.' : e.message;
+      $('pubMsg').textContent = e.message === 'Failed to fetch' ? 'Connexion à GitHub impossible.' : e.message;
     } finally { $('pub').disabled = false; }
   };
+
+  /* Ouverture directe si la clé est déjà enregistrée sur cet appareil */
+  if (ls.get('h-secret')) enter(ls.get('h-secret'));
 }
 </script>
 </body>
