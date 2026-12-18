@@ -336,6 +336,25 @@ details .row{margin-top:10px}
     } catch (e) { $('pubMsg').textContent = e.message; }
   };
 
+  /* À l'ouverture : le dernier Excel importé sur cet appareil, sinon l'horaire en ligne (déchiffré avec ta clé) */
+  async function fromOnline() {
+    const secret = $('secret').value.trim();
+    if (!secret || weeks.length) return;
+    $('dropT').textContent = 'Chargement de l’horaire en ligne…';
+    try {
+      const f = await (await fetch('horaires.json?t=' + Date.now(), { cache: 'no-store' })).json();
+      const r = await Horaires.openAdmin(f, secret);
+      if (r.weeks) {
+        weeks = r.weeks.filter(w => w.filled);
+        const d = new Date(f.updated);
+        const online = new Set((f.weeks || []).map(w => String(w.week)));
+        showWeeks('Horaire en ligne, publié le ' + d.toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' }), weeks.filter(w => online.has(String(w.week))).map(w => w.name));
+        return;
+      }
+      $('xlMsg').textContent = r.error === 'cle' ? 'Ta clé ne correspond pas à l’horaire en ligne : vérifie-la à l’étape 1.' : 'L’horaire en ligne a été publié avec une ancienne version : dépose ton Excel une fois.';
+    } catch { }
+    $('dropT').textContent = 'Choisir le fichier horaires (.xlsm)';
+  }
   try {
     const last = JSON.parse(localStorage.getItem(SAVE) || 'null');
     if (last && last.weeks && last.weeks.length) {
@@ -344,6 +363,8 @@ details .row{margin-top:10px}
       showWeeks(last.label + ' (importé le ' + d.toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' }) + ')', last.checked);
     }
   } catch {}
+  fromOnline();
+  $('secret').addEventListener('change', fromOnline);
 
   $('pub').onclick = async () => {
     const repo = ($('repo').value || ls.get('h-repo')).trim(), token = ($('ghToken').value || ls.get('h-token')).trim();

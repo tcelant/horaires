@@ -280,7 +280,27 @@
       v: 1, updated: new Date().toISOString(), salt: b64(salt), iter,
       weeks: weeks.map(w => ({ week: w.week, monday: w.monday })), entries
     };
+    /* Copie complète pour l'espace gérant, chiffrée avec la clé du gérant : il retrouve tout sans réimporter l'Excel */
+    const all = (allWeeks || weeks).map(w => ({ name: w.name, week: w.week, monday: w.monday, filled: w.filled, people: w.people }));
+    const akey = await keyFor('gerant:' + secret, salt, iter, 'encrypt');
+    const aiv = g.crypto.getRandomValues(new Uint8Array(12));
+    const packed = await gzip(te.encode(JSON.stringify(all)));
+    file.admin = { iv: b64(aiv), ct: b64(new Uint8Array(await cr().encrypt({ name: 'AES-GCM', iv: aiv }, akey, packed))) };
     return { file, codes };
+  }
+
+  const gzip = async u8 => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+  const gunzip = async u8 => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+
+  /* Espace gérant : relit toutes les semaines depuis le fichier en ligne, avec la clé du gérant */
+  async function openAdmin(file, secret) {
+    if (!file || !file.admin) return { error: 'absent' };
+    try {
+      const salt = unb64(file.salt);
+      const key = await keyFor('gerant:' + secret, salt, file.iter, 'decrypt');
+      const pt = await cr().decrypt({ name: 'AES-GCM', iv: unb64(file.admin.iv) }, key, unb64(file.admin.ct));
+      return { weeks: JSON.parse(new TextDecoder().decode(await gunzip(new Uint8Array(pt)))) };
+    } catch { return { error: 'cle' }; }
   }
 
   async function openFile(file, rawCode) {
@@ -434,7 +454,7 @@
   </table></div>`;
   }
 
-  const api = { mailHTML, nextShift, nextHTML, weekText, groupPeople, balanceHTML, sdur, readWorkbook, buildFile, openFile, personCode, normCode, showCode, normName, weekHTML, pickWeek, weekRange, esc, dur, localISO };
+  const api = { openAdmin, mailHTML, nextShift, nextHTML, weekText, groupPeople, balanceHTML, sdur, readWorkbook, buildFile, openFile, personCode, normCode, showCode, normName, weekHTML, pickWeek, weekRange, esc, dur, localISO };
   g.Horaires = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);
