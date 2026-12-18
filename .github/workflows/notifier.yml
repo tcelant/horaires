@@ -36,12 +36,16 @@ jobs:
             require("fs").writeFileSync("/tmp/body.json", JSON.stringify(body));
           '
           [ -f /tmp/body.json ] || exit 0
-          # Essaie les noms de segments par défaut de OneSignal, du plus récent au plus ancien
-          for seg in "Total Subscriptions" "Subscribed Users" "Active Subscriptions"; do
-            node -e 'const f="/tmp/body.json";const b=require(f);b.included_segments=[process.argv[1]];require("fs").writeFileSync(f,JSON.stringify(b))' "$seg"
-            out=$(curl -sS -X POST "https://api.onesignal.com/notifications?c=push" \
-              -H "Authorization: Key $API_KEY" -H "Content-Type: application/json" --data @/tmp/body.json)
-            echo "$seg -> $out"
-            case "$out" in *'"errors"'*) ;; *) exit 0 ;; esac
-          done
+          # Envoie à tous les abonnés push ; essaie quelques variantes de ciblage si OneSignal ne trouve personne
+          try() {
+            out=$(curl -sS -X POST "$1" -H "Authorization: $2" -H "Content-Type: application/json" --data "$3")
+            echo "$4 -> $out"
+            case "$out" in *'"errors"'*|*'"id":""'*) return 1 ;; *) return 0 ;; esac
+          }
+          B=$(cat /tmp/body.json)
+          V1=$(node -e 'const b=JSON.parse(process.argv[1]);b.included_segments=["Total Subscriptions"];b.target_channel="push";console.log(JSON.stringify(b))' "$B")
+          V2=$(node -e 'const b=JSON.parse(process.argv[1]);b.included_segments=["Subscribed Users"];delete b.target_channel;console.log(JSON.stringify(b))' "$B")
+          try "https://api.onesignal.com/notifications" "Key $API_KEY" "$V1" "v1 target_channel" && exit 0
+          try "https://onesignal.com/api/v1/notifications" "Basic $API_KEY" "$V2" "v2 legacy" && exit 0
+          try "https://api.onesignal.com/notifications?c=push" "Key $API_KEY" "$V2" "v3 subscribed users" && exit 0
           echo "Aucun abonné trouvé."
