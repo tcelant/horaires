@@ -11,13 +11,16 @@ jobs:
   notifier:
     runs-on: ubuntu-latest
     env:
-      APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
       API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
       SITE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
     steps:
       - uses: actions/checkout@v4
       - name: Envoyer la notification
         run: |
+          # L'App ID est public : on le lit dans config.js, comme l'appli des employés
+          APP_ID=$(grep -o "onesignalAppId: *'[^']*'" config.js | sed "s/.*'\(.*\)'/\1/")
+          export APP_ID
+          echo "App ID utilisé : $APP_ID"
           if [ -z "$APP_ID" ] || [ -z "$API_KEY" ]; then echo "OneSignal pas encore configuré, rien à envoyer."; exit 0; fi
           node -e '
             const f = require("./horaires.json");
