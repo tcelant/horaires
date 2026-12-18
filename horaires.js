@@ -82,7 +82,7 @@
       else if (t === 'inlineStr') v = (body.match(/<t[^>]*>([\s\S]*?)<\/t>/g) || []).map(x => unxml(x.replace(/<\/?t[^>]*>/g, ''))).join('');
       else if (t === 'str') v = vm ? unxml(vm[1]) : null;
       else if (t === 'e' || t === 'b') v = null;
-      else v = vm ? parseFloat(vm[1]) : null;
+      else { v = vm ? parseFloat(vm[1]) : null; if (Number.isNaN(v)) v = null; }
       if (v === '' ) v = null;
       cells[r] = { v, c: fontOf(s) };
     }
@@ -166,7 +166,7 @@
         return { d: iso(new Date(monday.getTime() + i * 864e5)), seg, codes, min };
       });
       const num = ref => { const v = val(ref); return typeof v === 'number' ? Math.round(v * 1440) : null; };
-      people.push({ name: label, days, ecart: num('P' + r), solde: num('Q' + r) });
+      people.push({ name: label, days, ecart: num('P' + r), solde: num('Q' + r), contrat: num('A' + (r + 2)) });
       r += 2;
     }
     const filled = people.some(p => p.days.some(d => d.seg.length || d.codes.length));
@@ -235,12 +235,29 @@
       if (!e.weeks.length || w.monday > e.weeks[e.weeks.length - 1].monday) e.name = p.name;
       e.weeks.push({ week: w.week, monday: w.monday, days: p.days });
     }
+    fillBalances(allWeeks);
     const last = weeks.reduce((m, w) => w.monday > m ? w.monday : m, '');
     for (const w of allWeeks.filter(w => w.monday <= last).sort((a, b) => a.monday < b.monday ? -1 : 1)) for (const p of w.people) {
       const e = byPerson.get(normName(p.name));
       if (e && p.solde != null) e.balance.push({ week: w.week, monday: w.monday, ecart: p.ecart, solde: p.solde });
     }
     return byPerson;
+  }
+
+  /* Semaine sans solde calculé dans l'Excel (fichier jamais ouvert dans Excel) : on le recalcule
+     à partir du solde de la semaine d'avant. Un jour CP, férié ou maladie compte pour une journée de contrat. */
+  const CREDIT = ['CP', 'F', 'MA'];
+  function fillBalances(weeks) {
+    const prev = new Map();
+    for (const w of weeks.slice().sort((a, b) => a.monday < b.monday ? -1 : 1)) for (const p of w.people) {
+      const k = normName(p.name), before = prev.get(k);
+      if (p.solde == null && before != null && p.contrat > 0) {
+        const jour = p.contrat === 1824 ? 456 : Math.round(p.contrat / 5);
+        const fait = p.days.reduce((t, d) => t + d.min + (d.codes.some(c => CREDIT.includes(c)) ? jour : 0), 0);
+        p.ecart = fait - p.contrat; p.solde = before + p.ecart; p.calcule = true;
+      }
+      if (p.solde != null) prev.set(k, p.solde);
+    }
   }
 
   async function buildFile(secret, weeks, onProgress, allWeeks) {
