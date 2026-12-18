@@ -1,0 +1,38 @@
+# Envoie une notification aux téléphones abonnés chaque fois qu'un nouvel horaire est publié.
+name: Notifier les employés
+on:
+  push:
+    branches: [main]
+    paths: [horaires.json]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  notifier:
+    runs-on: ubuntu-latest
+    env:
+      APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
+      API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+      SITE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+    steps:
+      - uses: actions/checkout@v4
+      - name: Envoyer la notification
+        run: |
+          if [ -z "$APP_ID" ] || [ -z "$API_KEY" ]; then echo "OneSignal pas encore configuré, rien à envoyer."; exit 0; fi
+          node -e '
+            const f = require("./horaires.json");
+            const w = (f.weeks || []).slice().sort((a, b) => a.monday < b.monday ? -1 : 1).pop();
+            if (!w) { console.log("Aucune semaine publiée."); process.exit(0); }
+            const body = {
+              app_id: process.env.APP_ID,
+              included_segments: ["Total Subscriptions"],
+              headings: { en: "Nouvel horaire", fr: "Nouvel horaire" },
+              contents: { en: "Ton horaire de la semaine " + w.week + " est disponible.", fr: "Ton horaire de la semaine " + w.week + " est disponible." },
+              url: process.env.SITE
+            };
+            require("fs").writeFileSync("/tmp/body.json", JSON.stringify(body));
+          '
+          [ -f /tmp/body.json ] || exit 0
+          curl -sS --fail-with-body -X POST "https://api.onesignal.com/notifications?c=push" \
+            -H "Authorization: Key $API_KEY" -H "Content-Type: application/json" \
+            --data @/tmp/body.json
