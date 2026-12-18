@@ -1,4 +1,4 @@
 /* Réglages publics du site. L'App ID OneSignal n'est pas secret : il identifie l'appli auprès du service de notifications. */
 window.HORAIRE_CONFIG = {
-  onesignalAppId: ''
+  onesignalAppId: 'd378de31-629f-4eee-bc17-9c5204968404'
 };
