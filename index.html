@@ -129,10 +129,31 @@
     $('prev').disabled = cur === 0; $('nextw').disabled = cur === weeks.length - 1;
     $('week').innerHTML = H.weekHTML(weeks[cur]) + H.balanceHTML(data.balance, weeks[cur].monday, balOpen);
     addNotes();
+    fitRays();
     const days = $('week').querySelector('ol.days');
     if (days) days.insertAdjacentHTML('afterend', `<div class="shot-row"><button type="button" class="shot" id="shot" aria-label="Envoyer l’horaire de cette semaine en image" title="Envoyer en image"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><span>Envoyer l’horaire en image</span></button></div>`);
     centerTab(instant);
   }
+
+  /* La bulle du rayon reste à côté des heures : si la place manque, elle rétrécit, puis s'abrège */
+  function fitRays() {
+    for (const r of document.querySelectorAll('.seg .ray, .nseg .ray')) {
+      const row = r.parentElement;
+      if (!r.dataset.f) r.dataset.f = r.textContent;
+      r.textContent = r.dataset.f; r.style.fontSize = ''; r.style.paddingInline = '';
+      const over = () => row.scrollWidth > row.clientWidth + 1;
+      if (!over()) continue;
+      const base = parseFloat(getComputedStyle(r).fontSize);
+      for (let f = base - 1; f >= 10 && over(); f--) { r.style.fontSize = f + 'px'; r.style.paddingInline = '7px'; }
+      if (over()) {
+        r.textContent = r.dataset.s || r.dataset.f; r.title = r.dataset.f;
+        r.style.fontSize = ''; r.style.paddingInline = '';
+        for (let f = base - 1; f >= 9 && over(); f--) { r.style.fontSize = f + 'px'; r.style.paddingInline = '6px'; }
+      }
+    }
+  }
+  let fitT; addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitRays, 120); });
+  if (document.fonts) document.fonts.ready.then(() => fitRays());
 
   /* ---------- Notes perso par jour : gardées seulement sur ce téléphone ---------- */
   const notesKey = () => 'h-notes:' + H.normName(data.name);

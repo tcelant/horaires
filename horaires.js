@@ -323,6 +323,8 @@
   const hm = m => Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0');
   const dur = m => m ? Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : '') : '0h';
   const POLY = 'Polyvalent';
+  /* Abréviations quand la bulle n'a pas la place à côté des heures */
+  const RAY_SHORT = { 'Fruits & légumes': 'F&L', 'Charcuterie': 'Charcu.', 'Boulangerie': 'Boulang.', 'Crémerie': 'Crém.', 'Traiteur': 'Traiteur', 'Caisse': 'Caisse' };
   const RAY_CLASS = { 'Caisse': 'caisse', 'Charcuterie': 'charcu', 'Fruits & légumes': 'fl', 'Crémerie': 'creme', 'Traiteur': 'traiteur', 'Boulangerie': 'boul' };
   const localISO = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const dayLabel = s => { const [y, m, d] = s.split('-').map(Number); return d + ' ' + MOIS[m - 1]; };
@@ -355,7 +357,7 @@
       const segs = groups.map(({ r, t }) => {
         const k = RAY_CLASS[r] || 'poly';
         const times = t.map(([a, b]) => `<span class="t">${hm(a)} – ${hm(b)}</span>`).join('');
-        return `<div class="seg s-${k}${t.length > 1 ? ' multi' : ''}"><span class="ts">${times}</span>${r ? `<span class="ray ${k}">${esc(r)}</span>` : ''}</div>`;
+        return `<div class="seg s-${k}${t.length > 1 ? ' multi' : ''}"><span class="ts">${times}</span>${r ? `<span class="ray ${k}" data-s="${esc(RAY_SHORT[r] || r)}">${esc(r)}</span>` : ''}</div>`;
       }).join('');
       const body = segs || codes ? segs + (codes ? `<div class="codes">${codes}</div>` : '') : '<div class="off">Repos</div>';
       return `<li class="day${isToday ? ' today' : ''}${past ? ' past' : ''}${!d.seg.length ? ' free' : ''}" data-d="${d.d}">
@@ -423,7 +425,7 @@
     const n = nextShift(weeks, now);
     if (!n) return '<span class="nl">Prochain service</span><p class="nn">Aucun autre service publié pour l’instant.</p>';
     return `<span class="nl">Prochain service</span><strong class="nw">${esc(n.when)}</strong>
-      <div class="nt">${n.segs.map(([t, r], i) => `<div class="nseg"><span>${t}</span>${r && (n.segs[i + 1] || [])[1] !== r ? `<span class="ray ${RAY_CLASS[r] || ''}">${esc(r)}</span>` : ''}</div>`).join('')}</div>
+      <div class="nt">${n.segs.map(([t, r], i) => `<div class="nseg"><span>${t}</span>${r && (n.segs[i + 1] || [])[1] !== r ? `<span class="ray ${RAY_CLASS[r] || ''}" data-s="${esc(RAY_SHORT[r] || r)}">${esc(r)}</span>` : ''}</div>`).join('')}</div>
       <div class="nr"><span class="nd">${dur(n.min)} de travail</span></div>`;
   }
 
