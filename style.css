@@ -65,11 +65,13 @@ label{display:block;font-weight:600;margin:0 0 6px}
 .arrow:disabled{opacity:.3}
 .tabs{flex:1;display:flex;gap:8px;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:none;padding:4px 2px}
 .tabs::-webkit-scrollbar{display:none}
-.tabs button{flex:none;min-height:50px;border-radius:14px;background:var(--card);color:var(--ink);padding:5px 14px;flex-direction:column;gap:0;line-height:1.2;font-weight:700;box-shadow:0 1px 2px #0000000f}
-.tabs small{font-weight:500;font-size:12px;color:var(--mute)}
-.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.tabs button[aria-pressed=true] small{color:inherit;opacity:.75}
-.tabs button.cw:not([aria-pressed=true]){box-shadow:inset 0 0 0 2px var(--brand-ink)}
+/* Semaine choisie en surbrillance, les autres assombries ; le cadre vert marque la semaine en cours */
+.tabs button{flex:none;min-height:50px;border-radius:14px;background:light-dark(#dde3e0,#1a221e);color:light-dark(#6f7b75,#7f8c86);padding:5px 14px;flex-direction:column;gap:0;line-height:1.2;font-weight:700;box-shadow:none;transition:background .15s,color .15s,box-shadow .15s}
+.tabs small{font-weight:500;font-size:12px;color:inherit;opacity:.85}
+.tabs button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 4px 14px #00000024,0 0 0 1px #0000000d}
+.tabs button[aria-pressed=true] small{color:var(--mute);opacity:1}
+.tabs button.cw{box-shadow:inset 0 0 0 2px var(--brand-ink)}
+.tabs button.cw[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--brand-ink),0 4px 14px #00000024}
 
 /* Solde */
 .bal{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:18px;margin:16px 0 14px}
