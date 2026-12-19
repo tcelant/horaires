@@ -1,11 +1,11 @@
 /**
  * Demandes de modification d'horaire.
- * À coller dans Extensions > Apps Script d'une feuille Google, puis Déployer > Nouveau déploiement > Application Web
- * (Exécuter en tant que : moi ; Qui a accès : tout le monde).
- * La première fois que l'espace gérant lit les demandes, sa clé (empreinte) est retenue : ensuite, lui seul peut les lire et les valider.
+ * A coller dans Extensions > Apps Script d'une feuille Google, puis Deployer > Nouveau deploiement > Application Web
+ * (Executer en tant que : moi ; Qui a acces : tout le monde).
+ * La premiere fois que l'espace gerant lit les demandes, sa cle (empreinte) est retenue : ensuite, lui seul peut les lire et les valider.
  */
 const ONGLET = 'Demandes';
-const ENTETES = ['id', 'reçue le', 'who', 'employé', 'jour', 'prévu', 'demandé', 'commentaire', 'statut', 'décidée le', 'type'];
+const ENTETES = ['id', 're\u00e7ue le', 'who', 'employ\u00e9', 'jour', 'pr\u00e9vu', 'demand\u00e9', 'commentaire', 'statut', 'd\u00e9cid\u00e9e le', 'type'];
 
 function feuille_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -14,7 +14,7 @@ function feuille_() {
   return s;
 }
 function reponse_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
-const txt_ = (v, n) => "'" + String(v == null ? '' : v).slice(0, n || 300); /* l'apostrophe garde le texte tel quel dans la feuille */
+const txt_ = (v, n) => "'" + String(v == null ? '' : v).slice(0, n || 300); // apostrophe = texte tel quel dans la feuille
 
 function doGet() { return reponse_({ ok: true, service: 'demandes-horaire' }); }
 
@@ -39,7 +39,7 @@ function doPost(e) {
       const mine = lignes().filter(r => r[2] === b.who && r[8] === 'attente');
       if (mine.length >= 20) return reponse_({ ok: false, error: 'trop' });
       const id = Utilities.getUuid();
-      s.appendRow([id, txt_(new Date().toISOString()), txt_(b.who, 80), txt_(b.name, 80), txt_(b.day, 10), txt_(b.old), txt_(b.asked), txt_(b.comment, 500), 'attente', '', b.type === 'congé' ? 'congé' : 'modification']);
+      s.appendRow([id, txt_(new Date().toISOString()), txt_(b.who, 80), txt_(b.name, 80), txt_(b.day, 10), txt_(b.old), txt_(b.asked), txt_(b.comment, 500), 'attente', '', b.type === 'cong\u00e9' ? 'cong\u00e9' : 'modification']);
       return reponse_({ ok: true, id });
     }
     if (b.action === 'mine') {
@@ -50,7 +50,7 @@ function doPost(e) {
       const all = lignes();
       const i = all.findIndex(r => r[0] === b.id && r[2] === b.who && r[8] === 'attente');
       if (i < 0) return reponse_({ ok: false });
-      s.getRange(i + 2, 9, 1, 2).setValues([['annulée', txt_(new Date().toISOString())]]);
+      s.getRange(i + 2, 9, 1, 2).setValues([['annul\u00e9e', txt_(new Date().toISOString())]]);
       return reponse_({ ok: true });
     }
     if (b.action === 'list') {
@@ -59,7 +59,7 @@ function doPost(e) {
     }
     if (b.action === 'decide') {
       if (!gerant()) return reponse_({ ok: false, error: 'cle' });
-      if (['acceptée', 'refusée', 'attente'].indexOf(b.status) < 0) return reponse_({ ok: false });
+      if (['accept\u00e9e', 'refus\u00e9e', 'attente'].indexOf(b.status) < 0) return reponse_({ ok: false });
       const all = lignes();
       const i = all.findIndex(r => r[0] === b.id);
       if (i < 0) return reponse_({ ok: false });
