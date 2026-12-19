@@ -466,7 +466,7 @@
 
   /* Image PNG de l'horaire d'une semaine, à partager (crèche, famille…). Sans les notes perso. */
   async function weekImage(w, name) {
-    const W = 1080, PAD = 64, HEAD = 230, FOOT = 120, LINE = 50;
+    const W = 1080, PAD = 64, HEAD = 230, FOOT = 24, LINE = 50;
     const rowH = d => Math.max(118, 46 + Math.max(1, d.seg.length + (d.codes.length && d.seg.length ? 1 : 0)) * LINE);
     const H_ = HEAD + w.days.reduce((t, d) => t + rowH(d), 0) + FOOT;
     const c = g.document.createElement('canvas'); c.width = W; c.height = H_;
@@ -499,9 +499,6 @@
       y += h;
       x.fillStyle = '#e3e9e5'; x.fillRect(PAD, y - 2, W - 2 * PAD, 2);
     });
-    x.fillStyle = '#16211b'; x.font = F(800, 36);
-    x.fillText('Total de la semaine', PAD, y + 74);
-    x.textAlign = 'right'; x.fillText(dur(total), W - PAD, y + 74); x.textAlign = 'left';
     return new Promise(r => c.toBlob(r, 'image/png'));
   }
 
