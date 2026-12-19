@@ -133,12 +133,19 @@ button.danger[data-sure]{background:var(--red);color:#fff}
 .rq-kind.md{background:light-dark(#e6eefb,#1a2740);color:light-dark(#2f63c4,#9dbcf2)}
 .rq-kind.cg{background:light-dark(#fdf0dc,#3b2c12);color:light-dark(#a35d00,#f3c47e)}
 @media(max-width:420px){.seg-tabs button{font-size:13.5px}}
+.upl{display:flex;align-items:center;gap:8px}
+.menu{z-index:30}.menu[hidden]{display:none}
+.menu{min-width:210px;top:52px;display:grid;gap:2px}
+.menu button{display:flex;align-items:center;text-align:left;white-space:nowrap;padding:0 14px;min-height:46px;font-size:15.5px;border-radius:10px}
+.menu #lock{color:var(--red)}
 </style>
 </head>
 <body>
 <header class="bar"><div class="in">
   <span class="brand"><span class="mark" aria-hidden="true"><i></i></span>Espace gérant</span>
-  <span class="upl"><button class="small" id="inst" type="button" hidden>Installer</button><a class="btn alt small" href="index.html">Appli</a><button class="alt small" id="lock" type="button" hidden>Verrouiller</button></span>
+  <span class="upl"><button class="small" id="inst" type="button" hidden>Installer</button>
+    <span class="me" id="me"><button class="avatar" id="av" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Mon compte">G</button>
+      <span class="menu" id="menu" hidden><button id="toEmp" type="button">Mon horaire</button><button id="lock" type="button" hidden>Se déconnecter</button></span></span></span>
 </div></header>
 <main>
   <!-- 1. Clé -->
@@ -258,19 +265,23 @@ button.danger[data-sure]{background:var(--red);color:#fff}
   let secret = '', weeks = [], published = new Set(), revoked = new Set(), cur = 0, srcLabel = '';
 
   /* ---------- Clé ---------- */
-  $('key').value = ls.get('h-secret');
+  $('key').value = ls.get('h-secret') || '';
   $('newKey').onclick = () => {
     const a = 'abcdefghijkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(20));
     $('key').value = Array.from(r, b => a[b % a.length]).join(''); $('key').type = 'text';
     $('gateMsg').textContent = 'Nouvelle clé créée : note-la en lieu sûr, puis touche Entrer. Attention, elle change tous les codes des employés.';
   };
   $('gateF').addEventListener('submit', async e => { e.preventDefault(); await enter($('key').value.trim()); });
-  $('lock').onclick = () => { $('app').hidden = true; $('gate').hidden = false; $('lock').hidden = true; $('key').value = ''; secret = ''; };
+  try { const ini = localStorage.getItem('h-me-ini'); if (ini) $('av').textContent = ini; } catch {}
+  $('av').onclick = e => { e.stopPropagation(); const m = $('menu'); m.hidden = !m.hidden; $('av').setAttribute('aria-expanded', !m.hidden); };
+  document.addEventListener('click', () => { $('menu').hidden = true; $('av').setAttribute('aria-expanded', 'false'); });
+  $('toEmp').onclick = () => { location.href = 'index.html'; };
+  $('lock').onclick = () => { $('app').hidden = true; $('gate').hidden = false; $('lock').hidden = true; $('menu').hidden = true; $('key').value = ''; secret = ''; try { localStorage.removeItem('h-secret'); } catch {} };
 
   async function enter(k) {
     if (!k) { $('gateMsg').textContent = 'Tape ta clé.'; return; }
     $('enter').disabled = true; $('enter').textContent = 'Ouverture…'; $('gateMsg').textContent = '';
-    secret = k; ls.set('h-secret', k);
+    secret = k; ls.set('h-secret', k); try { localStorage.setItem('h-gerant', '1'); } catch {}
     await loadData();
     loadReqs();
     $('enter').disabled = false; $('enter').textContent = 'Entrer';

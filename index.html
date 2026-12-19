@@ -133,6 +133,7 @@
     $('login').hidden = true; $('me').hidden = false; $('pgB').disabled = false; setPage(page, true);
     const fn = firstName(data.name);
     $('av').textContent = fn.slice(0, 1).toUpperCase() + (data.name.split(' ')[0] !== fn ? data.name.slice(0, 1).toUpperCase() : '');
+    try { localStorage.setItem('h-me-ini', $('av').textContent); } catch {}
     const now = new Date();
     const td = now.toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' });
     $('today').textContent = td.charAt(0).toUpperCase() + td.slice(1);
@@ -408,7 +409,7 @@
 
   $('menu').addEventListener('click', e => e.stopPropagation());
   /* Le lien vers l'espace gérant n'apparaît que sur l'appareil du gérant (celui qui a la clé) */
-  try { if (localStorage.getItem('h-secret')) $('adm').hidden = $('admLogin').hidden = false; } catch {}
+  try { if (localStorage.getItem('h-secret') || localStorage.getItem('h-gerant')) $('adm').hidden = $('admLogin').hidden = false; } catch {}
   $('adm').onclick = () => { location.href = 'admin.html'; };
   /* Menu déroulant du titre : Mon horaire / Mes demandes */
   let page = 'view';
