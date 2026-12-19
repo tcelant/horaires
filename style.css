@@ -165,7 +165,11 @@ label{display:block;font-weight:600;margin:0 0 6px}
 .dnote{margin-top:2px}
 .dnote-b{all:unset;cursor:pointer;display:block;max-width:100%;font-size:12.5px;line-height:1.35;color:var(--mute);border-radius:8px;padding:2px 0}
 .dnote-b:focus-visible{outline:2px solid var(--brand,#0a7a3e);outline-offset:2px}
-.dnote-b .add{opacity:.75}
+li.day{position:relative}
+/* Sans note : juste un petit crayon pâle dans le coin du jour */
+.dnote:not(.has):not(.open) .dnote-b{position:absolute;top:6px;right:6px;width:30px;height:30px;display:grid;place-items:center;padding:0;border-radius:50%;opacity:.28}
+.dnote:not(.has):not(.open) .dnote-b:hover,.dnote:not(.has):not(.open) .dnote-b:focus-visible{opacity:.7}
+.dnote:not(.has):not(.open){margin:0}
 .dnote.has .dnote-b{background:light-dark(#fff8dc,#3a3420);color:light-dark(#5b4a12,#f1e3b0);padding:5px 9px}
 .dnote.has .dnote-b .pv{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:break-word}
 .dnote.has .dnote-b .pv::before{content:"✎ ";opacity:.7}
