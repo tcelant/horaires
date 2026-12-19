@@ -152,7 +152,9 @@ label{display:block;font-weight:600;margin:0 0 6px}
 .ray.poly{background:light-dark(#e6ebe8,#2a3530);color:var(--ink)}
 .nseg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
 .next .ray.poly{background:#ffffff2e;color:#fff}
-.seg{flex-wrap:nowrap;justify-content:space-between}
+.seg{flex-wrap:wrap;justify-content:space-between}
+.seg .ts{flex:0 0 auto;min-width:0}.seg .ray{flex:0 0 auto}
+.day .db{padding-right:22px}
 .seg .ray{font-size:11px;padding:2px 8px}
 .t{font-size:17px}
 
