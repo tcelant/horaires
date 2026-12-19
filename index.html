@@ -78,11 +78,16 @@
 </div>
 <div class="sheet" id="rq" hidden role="dialog" aria-modal="true" aria-labelledby="rqT">
   <form class="sheet-in rq" id="rqF" novalidate>
-    <h2 id="rqT">Modifier ce jour</h2>
+    <h2 id="rqT">Faire une demande</h2>
     <p class="rq-sub" id="rqSub"></p>
     <div id="rqPend"></div>
     <div id="rqEdit">
-      <p class="rq-lbl">Ce que tu as réellement fait :</p>
+      <div class="rq-type" role="radiogroup" aria-label="Type de demande">
+        <label><input type="radio" name="rqType" value="modification" checked><span>Modification d’horaire</span></label>
+        <label><input type="radio" name="rqType" value="congé"><span>Congé payé</span></label>
+      </div>
+      <div id="rqCongeInfo" class="rq-info" hidden><b>Uniquement pour les congés payés.</b> Pour une maladie, un congé sans solde ou un autre motif, adresse-toi directement à ton responsable. La demande porte sur toute la journée : précise ci-dessous si tu veux autre chose (demi-journée…).</div>
+      <p class="rq-lbl" id="rqLbl">Ce que tu as réellement fait :</p>
       <div id="rqRows"></div>
       <button type="button" class="rq-add" id="rqAdd">+ Ajouter une plage</button>
       <label class="rq-chk"><input type="checkbox" id="rqOff"> Je n’ai pas travaillé ce jour-là</label>
@@ -209,7 +214,7 @@
       const r = reqs.filter(x => x.day === li.dataset.d && ST[x.status]).pop();
       if (!r) continue;
       const [lbl, k] = ST[r.status];
-      li.querySelector('.db').insertAdjacentHTML('beforeend', `<div class="rq-st ${k}">Modification ${lbl} : ${H.esc(r.asked)}</div>`);
+      li.querySelector('.db').insertAdjacentHTML('beforeend', `<div class="rq-st ${k}">${r.type === 'congé' ? `Congé payé ${lbl.replace('acceptée', 'accepté').replace('refusée', 'refusé')}` : `Modification ${lbl} : ${H.esc(r.asked)}`}</div>`);
     }
   }
   function addRow(a, b) {
@@ -221,12 +226,21 @@
     rqDay = d; const day = dayOf(d);
     $('rqSub').textContent = longDay(d) + ' · prévu : ' + segTxt(day ? day.seg : []);
     const p = reqs.filter(x => x.day === d && x.status === 'attente').pop();
-    $('rqPend').innerHTML = p ? `<div class="rq-st wait">Demande déjà envoyée : ${H.esc(p.asked)}<button type="button" class="linkish" data-cancel="${H.esc(p.id)}">Retirer</button></div>` : '';
+    $('rqPend').innerHTML = p ? `<div class="rq-st wait">${p.type === 'congé' ? 'Demande de congé payé déjà envoyée' : 'Demande déjà envoyée : ' + H.esc(p.asked)}<button type="button" class="linkish" data-cancel="${H.esc(p.id)}">Retirer</button></div>` : '';
     $('rqRows').innerHTML = ''; (day && day.seg.length ? day.seg : [[null, null]]).forEach(([a, b]) => addRow(a, b));
+    $('rqF').querySelector('[name=rqType][value=modification]').checked = true; setType();
     $('rqOff').checked = false; $('rqRows').hidden = $('rqAdd').hidden = false; $('rqCom').value = ''; $('rqMsg').textContent = '';
     $('rqSend').disabled = false; $('rqSend').textContent = 'Envoyer la demande';
     $('rq').hidden = false;
   }
+  const rqType = () => $('rqF').querySelector('[name=rqType]:checked').value;
+  function setType() {
+    const c = rqType() === 'congé';
+    $('rqCongeInfo').hidden = !c; $('rqLbl').hidden = c; $('rqRows').hidden = $('rqAdd').hidden = c || $('rqOff').checked;
+    $('rqOff').parentElement.hidden = c;
+    $('rqCom').placeholder = c ? 'Précision (facultatif)' : 'Raison ou précision (facultatif)';
+  }
+  $('rqF').addEventListener('change', e => { if (e.target.name === 'rqType') setType(); });
   $('rqAdd').onclick = () => addRow(null, null);
   $('rqRows').onclick = e => { const b = e.target.closest('.rq-del'); if (b) b.parentElement.remove(); };
   $('rqOff').onchange = () => { $('rqRows').hidden = $('rqAdd').hidden = $('rqOff').checked; };
@@ -242,7 +256,8 @@
     e.preventDefault();
     const toM = v => { const [h, m] = v.split(':').map(Number); return h * 60 + m; };
     let seg = [];
-    if (!$('rqOff').checked) {
+    const type = rqType();
+    if (type === 'modification' && !$('rqOff').checked) {
       for (const r of $('rqRows').querySelectorAll('.rq-row')) {
         const [a, b] = [...r.querySelectorAll('input')].map(i => i.value);
         if (!a && !b) continue;
@@ -253,12 +268,12 @@
       seg.sort((x, y) => x[0] - y[0]);
     }
     const day = dayOf(rqDay);
-    const asked = $('rqOff').checked ? 'Pas travaillé' : segTxt(seg);
+    const asked = type === 'congé' ? 'Congé payé' : $('rqOff').checked ? 'Pas travaillé' : segTxt(seg);
     if (!RQ_URL) { $('rqMsg').textContent = 'Les demandes ne sont pas encore activées par ton responsable.'; return; }
     $('rqSend').disabled = true; $('rqSend').textContent = 'Envoi…';
     try {
-      const j = await rqCall({ action: 'submit', who: await who(), name: data.name, day: rqDay, old: segTxt(day ? day.seg : []), asked, comment: $('rqCom').value.trim() });
-      reqs.push({ id: j.id, day: rqDay, asked, status: 'attente' });
+      const j = await rqCall({ action: 'submit', type, who: await who(), name: data.name, day: rqDay, old: segTxt(day ? day.seg : []), asked, comment: $('rqCom').value.trim() });
+      reqs.push({ id: j.id, day: rqDay, asked, type, status: 'attente' });
       localStorage.setItem(reqKey(), JSON.stringify(reqs)); drawReqs();
       $('rq').hidden = true;
     } catch { $('rqMsg').textContent = 'Envoi impossible. Vérifie ta connexion et réessaie.'; $('rqSend').disabled = false; $('rqSend').textContent = 'Envoyer la demande'; }

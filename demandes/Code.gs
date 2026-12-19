@@ -5,7 +5,7 @@
  * La première fois que l'espace gérant lit les demandes, sa clé (empreinte) est retenue : ensuite, lui seul peut les lire et les valider.
  */
 const ONGLET = 'Demandes';
-const ENTETES = ['id', 'reçue le', 'who', 'employé', 'jour', 'prévu', 'demandé', 'commentaire', 'statut', 'décidée le'];
+const ENTETES = ['id', 'reçue le', 'who', 'employé', 'jour', 'prévu', 'demandé', 'commentaire', 'statut', 'décidée le', 'type'];
 
 function feuille_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -32,14 +32,14 @@ function doPost(e) {
       return k === b.key;
     };
     const lignes = () => s.getLastRow() > 1 ? s.getRange(2, 1, s.getLastRow() - 1, ENTETES.length).getValues() : [];
-    const vers = r => ({ id: r[0], at: String(r[1]), name: r[3], day: String(r[4]), old: r[5], asked: r[6], comment: r[7], status: r[8], decided: String(r[9]) });
+    const vers = r => ({ id: r[0], at: String(r[1]), name: r[3], day: String(r[4]), old: r[5], asked: r[6], comment: r[7], status: r[8], decided: String(r[9]), type: r[10] || 'modification' });
 
     if (b.action === 'submit') {
       if (!b.who || !b.name || !/^\d{4}-\d{2}-\d{2}$/.test(b.day || '')) return reponse_({ ok: false, error: 'incomplet' });
       const mine = lignes().filter(r => r[2] === b.who && r[8] === 'attente');
       if (mine.length >= 20) return reponse_({ ok: false, error: 'trop' });
       const id = Utilities.getUuid();
-      s.appendRow([id, txt_(new Date().toISOString()), txt_(b.who, 80), txt_(b.name, 80), txt_(b.day, 10), txt_(b.old), txt_(b.asked), txt_(b.comment, 500), 'attente', '']);
+      s.appendRow([id, txt_(new Date().toISOString()), txt_(b.who, 80), txt_(b.name, 80), txt_(b.day, 10), txt_(b.old), txt_(b.asked), txt_(b.comment, 500), 'attente', '', b.type === 'congé' ? 'congé' : 'modification']);
       return reponse_({ ok: true, id });
     }
     if (b.action === 'mine') {
