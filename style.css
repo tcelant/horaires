@@ -178,3 +178,9 @@ li.day{position:relative}
 .dnote-e textarea:focus{outline:2px solid var(--brand,#0a7a3e);outline-offset:0}
 .dnote-ok{justify-self:end;font-size:13px;padding:5px 14px}
 @keyframes noteIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+
+/* Bouton discret « Envoyer l'horaire en image », entre la semaine et le solde */
+.shot-row{display:flex;justify-content:center;margin:12px 0 16px}
+.shot{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;color:var(--mute);padding:8px 14px;border-radius:999px;border:1px solid var(--line)}
+.shot:hover,.shot:focus-visible{color:var(--brand);border-color:var(--brand)}
+.shot[disabled]{opacity:.6}

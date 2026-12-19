@@ -129,6 +129,8 @@
     $('prev').disabled = cur === 0; $('nextw').disabled = cur === weeks.length - 1;
     $('week').innerHTML = H.weekHTML(weeks[cur]) + H.balanceHTML(data.balance, weeks[cur].monday, balOpen);
     addNotes();
+    const days = $('week').querySelector('ol.days');
+    if (days) days.insertAdjacentHTML('afterend', `<div class="shot-row"><button type="button" class="shot" id="shot" aria-label="Envoyer l’horaire de cette semaine en image" title="Envoyer en image"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><span>Envoyer l’horaire en image</span></button></div>`);
     centerTab(instant);
   }
 
@@ -174,6 +176,25 @@
     }
     const ok = e.target.closest('.dnote-ok'); if (ok) closeNote(ok.closest('.dnote'));
   });
+  /* Photo de la semaine : partage direct (WhatsApp, mail…) ou téléchargement */
+  async function shareWeek(btn) {
+    const w = weeks[cur], lbl = btn.querySelector('span');
+    btn.disabled = true; lbl.textContent = 'Préparation…';
+    try {
+      const blob = await H.weekImage(w, data.name);
+      const fname = 'horaire-semaine-' + w.week + '.png';
+      const f = new File([blob], fname, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) {
+        try { await navigator.share({ files: [f], title: 'Horaire semaine ' + w.week }); } catch (e) { if (e.name !== 'AbortError') throw e; }
+      } else {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname;
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      }
+      lbl.textContent = 'Envoyer l’horaire en image';
+    } catch { lbl.textContent = 'Échec'; setTimeout(() => lbl.textContent = 'Envoyer l’horaire en image', 2000); }
+    btn.disabled = false;
+  }
+  $('week').addEventListener('click', e => { const b = e.target.closest('#shot'); if (b) shareWeek(b); });
   $('week').addEventListener('input', e => {
     if (e.target.matches('.dnote textarea')) { grow(e.target); saveNote(e.target.closest('li.day').dataset.d, e.target.value); }
   });

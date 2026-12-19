@@ -423,7 +423,7 @@
     const n = nextShift(weeks, now);
     if (!n) return '<span class="nl">Prochain service</span><p class="nn">Aucun autre service publié pour l’instant.</p>';
     return `<span class="nl">Prochain service</span><strong class="nw">${esc(n.when)}</strong>
-      <div class="nt">${n.segs.map(([t, r]) => `<div class="nseg"><span>${t}</span>${r ? `<span class="ray ${RAY_CLASS[r] || ''}">${esc(r)}</span>` : ''}</div>`).join('')}</div>
+      <div class="nt">${n.segs.map(([t, r], i) => `<div class="nseg"><span>${t}</span>${r && (n.segs[i + 1] || [])[1] !== r ? `<span class="ray ${RAY_CLASS[r] || ''}">${esc(r)}</span>` : ''}</div>`).join('')}</div>
       <div class="nr"><span class="nd">${dur(n.min)} de travail</span></div>`;
   }
 
@@ -464,7 +464,48 @@
   </table></div>`;
   }
 
-  const api = { openAdmin, mailHTML, nextShift, nextHTML, weekText, groupPeople, balanceHTML, sdur, readWorkbook, buildFile, openFile, personCode, normCode, showCode, normName, weekHTML, pickWeek, weekRange, esc, dur, localISO };
+  /* Image PNG de l'horaire d'une semaine, à partager (crèche, famille…). Sans les notes perso. */
+  async function weekImage(w, name) {
+    const W = 1080, PAD = 64, HEAD = 230, FOOT = 120, LINE = 50;
+    const rowH = d => Math.max(118, 46 + Math.max(1, d.seg.length + (d.codes.length && d.seg.length ? 1 : 0)) * LINE);
+    const H_ = HEAD + w.days.reduce((t, d) => t + rowH(d), 0) + FOOT;
+    const c = g.document.createElement('canvas'); c.width = W; c.height = H_;
+    const x = c.getContext('2d');
+    try { await g.document.fonts.ready; } catch {}
+    const F = (wt, sz) => `${wt} ${sz}px "Plus Jakarta Sans", Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H_);
+    x.fillStyle = '#0a7a3e'; x.fillRect(0, 0, W, HEAD);
+    x.fillStyle = '#ffffff'; x.font = F(800, 52); x.textBaseline = 'alphabetic';
+    x.fillText('Horaire de ' + name, PAD, 108, W - 2 * PAD);
+    x.font = F(500, 32); x.fillStyle = 'rgba(255,255,255,.88)';
+    const yr = w.days[6].d.slice(0, 4);
+    x.fillText('Semaine ' + w.week + ', ' + weekRange(w.days[0].d) + ' ' + yr, PAD, 166, W - 2 * PAD);
+    let y = HEAD, total = 0;
+    w.days.forEach((d, i) => {
+      const h = rowH(d); total += d.min || 0;
+      if (i % 2) { x.fillStyle = '#f4f7f5'; x.fillRect(0, y, W, h); }
+      x.fillStyle = '#16211b'; x.font = F(800, 36);
+      x.fillText(JOURS[i], PAD, y + 62);
+      const dt = new Date(d.d + 'T12:00:00');
+      x.fillStyle = '#6b7a72'; x.font = F(500, 28);
+      x.fillText(dt.toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' }), PAD, y + 98);
+      const X = 400; let ly = y + 62;
+      x.font = F(700, 38); x.fillStyle = '#16211b';
+      for (const [a, b] of d.seg) { x.fillText(hm(a) + ' – ' + hm(b), X, ly); ly += LINE; }
+      const codes = d.codes.map(k => CODES[k] || k).join(', ');
+      if (codes) { x.font = F(700, 34); x.fillStyle = '#b8560f'; x.fillText(codes, X, ly); ly += LINE; }
+      if (!d.seg.length && !codes) { x.font = F(600, 36); x.fillStyle = '#9aa5ae'; x.fillText('Repos', X, y + 62); }
+      if (d.min) { x.font = F(600, 30); x.fillStyle = '#6b7a72'; x.textAlign = 'right'; x.fillText(dur(d.min), W - PAD, y + 62); x.textAlign = 'left'; }
+      y += h;
+      x.fillStyle = '#e3e9e5'; x.fillRect(PAD, y - 2, W - 2 * PAD, 2);
+    });
+    x.fillStyle = '#16211b'; x.font = F(800, 36);
+    x.fillText('Total de la semaine', PAD, y + 74);
+    x.textAlign = 'right'; x.fillText(dur(total), W - PAD, y + 74); x.textAlign = 'left';
+    return new Promise(r => c.toBlob(r, 'image/png'));
+  }
+
+  const api = { weekImage, openAdmin, mailHTML, nextShift, nextHTML, weekText, groupPeople, balanceHTML, sdur, readWorkbook, buildFile, openFile, personCode, normCode, showCode, normName, weekHTML, pickWeek, weekRange, esc, dur, localISO };
   g.Horaires = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);
