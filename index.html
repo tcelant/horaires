@@ -128,8 +128,55 @@
     for (const b of $('tabs').children) b.setAttribute('aria-pressed', +b.dataset.i === cur);
     $('prev').disabled = cur === 0; $('nextw').disabled = cur === weeks.length - 1;
     $('week').innerHTML = H.weekHTML(weeks[cur]) + H.balanceHTML(data.balance, weeks[cur].monday, balOpen);
+    addNotes();
     centerTab(instant);
   }
+
+  /* ---------- Notes perso par jour : gardées seulement sur ce téléphone ---------- */
+  const notesKey = () => 'h-notes:' + H.normName(data.name);
+  const readNotes = () => { try { return JSON.parse(localStorage.getItem(notesKey()) || '{}'); } catch { return {}; } };
+  const saveNote = (d, t) => {
+    const n = readNotes();
+    if (t.trim()) n[d] = t; else delete n[d];
+    try { localStorage.setItem(notesKey(), JSON.stringify(n)); } catch {}
+  };
+  const noteBtn = t => t.trim()
+    ? `<span class="pv">${H.esc(t)}</span>`
+    : '<span class="add">+ Ajouter une note</span>';
+  function addNotes() {
+    const n = readNotes();
+    for (const li of $('week').querySelectorAll('li.day')) {
+      const t = n[li.dataset.d] || '';
+      const box = document.createElement('div');
+      box.className = 'dnote' + (t.trim() ? ' has' : '');
+      box.innerHTML = `<button type="button" class="dnote-b" aria-expanded="false" aria-label="Note perso du jour">${noteBtn(t)}</button>
+        <div class="dnote-e" hidden><textarea rows="3" maxlength="1000" placeholder="Ta note pour ce jour (visible seulement sur ce téléphone)"></textarea><button type="button" class="dnote-ok">OK</button></div>`;
+      box.querySelector('textarea').value = t;
+      li.querySelector('.db').appendChild(box);
+    }
+  }
+  const grow = ta => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
+  const closeNote = box => {
+    const ta = box.querySelector('textarea'), d = box.closest('li.day').dataset.d;
+    saveNote(d, ta.value);
+    box.querySelector('.dnote-e').hidden = true;
+    const b = box.querySelector('.dnote-b'); b.hidden = false; b.setAttribute('aria-expanded', 'false');
+    b.innerHTML = noteBtn(ta.value); box.classList.toggle('has', !!ta.value.trim()); box.classList.remove('open');
+  };
+  $('week').addEventListener('click', e => {
+    const b = e.target.closest('.dnote-b');
+    if (b) {
+      const box = b.closest('.dnote');
+      $('week').querySelectorAll('.dnote.open').forEach(o => o !== box && closeNote(o));
+      b.hidden = true; b.setAttribute('aria-expanded', 'true'); box.classList.add('open');
+      const ta = box.querySelector('textarea'); box.querySelector('.dnote-e').hidden = false; grow(ta); ta.focus();
+      return;
+    }
+    const ok = e.target.closest('.dnote-ok'); if (ok) closeNote(ok.closest('.dnote'));
+  });
+  $('week').addEventListener('input', e => {
+    if (e.target.matches('.dnote textarea')) { grow(e.target); saveNote(e.target.closest('li.day').dataset.d, e.target.value); }
+  });
   /* Le cadre du solde s'ouvre et se referme en le touchant */
   const toggleBal = el => {
     balOpen = !balOpen;

@@ -160,3 +160,17 @@ label{display:block;font-weight:600;margin:0 0 6px}
 .seg .ts{display:flex;flex-direction:column;gap:2px}
 .seg.multi{align-items:center}
 .seg.multi .ray{font-size:13px;padding:5px 12px}
+
+/* Note perso du jour : discrète, s'ouvre en la touchant */
+.dnote{margin-top:2px}
+.dnote-b{all:unset;cursor:pointer;display:block;max-width:100%;font-size:12.5px;line-height:1.35;color:var(--mute);border-radius:8px;padding:2px 0}
+.dnote-b:focus-visible{outline:2px solid var(--brand,#0a7a3e);outline-offset:2px}
+.dnote-b .add{opacity:.75}
+.dnote.has .dnote-b{background:light-dark(#fff8dc,#3a3420);color:light-dark(#5b4a12,#f1e3b0);padding:5px 9px}
+.dnote.has .dnote-b .pv{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:break-word}
+.dnote.has .dnote-b .pv::before{content:"✎ ";opacity:.7}
+.dnote-e{display:grid;gap:6px;animation:noteIn .18s ease-out}
+.dnote-e textarea{width:100%;box-sizing:border-box;min-height:76px;resize:none;font:inherit;font-size:14px;line-height:1.4;padding:9px 10px;border-radius:10px;border:1px solid light-dark(#e3d9a8,#5a5130);background:light-dark(#fffbea,#2c2817);color:inherit}
+.dnote-e textarea:focus{outline:2px solid var(--brand,#0a7a3e);outline-offset:0}
+.dnote-ok{justify-self:end;font-size:13px;padding:5px 14px}
+@keyframes noteIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}

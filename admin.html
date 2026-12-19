@@ -67,6 +67,13 @@ table.plan{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;
 .codes-list .nm small{display:block;font-weight:400;color:var(--mute);font-size:13px}
 .codes-list code{font:700 18px ui-monospace,Menlo,monospace;letter-spacing:.06em}
 .codes-list li.old{opacity:.6}
+.codes-list .acts{display:flex;gap:6px;flex-wrap:wrap}
+.codes-list li.rev{opacity:1}
+.codes-list li.rev .nm{color:var(--mute)}.codes-list li.rev .nm small{color:var(--red)}
+.codes-list li.rev code{text-decoration:line-through;color:var(--mute)}
+button.danger{background:transparent;color:var(--red);border:1px solid color-mix(in srgb,var(--red) 45%,transparent);box-shadow:none}
+button.danger:hover{background:color-mix(in srgb,var(--red) 10%,transparent)}
+button.danger[data-sure]{background:var(--red);color:#fff}
 
 /* Import (panneau) */
 .sheet{position:fixed;inset:0;z-index:20;background:#0007;display:flex;justify-content:flex-end}
@@ -126,7 +133,8 @@ table.plan{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;
 
     <div data-pane="codes" hidden>
       <div class="card">
-        <p class="note" style="margin-top:0">Chaque employé ouvre l’appli et tape son code une seule fois. Le code ne change pas tant que ta clé et l’orthographe du nom restent les mêmes.</p>
+        <p class="note" style="margin-top:0">Chaque employé ouvre l’appli et tape son code une seule fois. Le code ne change pas tant que ta clé et l’orthographe du nom restent les mêmes. « Révoquer » coupe l’accès d’une personne : son code ne fonctionne plus, même pour les semaines suivantes, jusqu’à ce que tu le rétablisses.</p>
+        <p class="msg" id="codesMsg" role="status"></p>
         <ul class="codes-list" id="codes"></ul>
       </div>
     </div>
@@ -186,7 +194,7 @@ table.plan{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;
   const hm = m => Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0');
   const sh = m => Math.floor(m / 60) + (m % 60 ? 'h' + String(m % 60).padStart(2, '0') : 'h');
 
-  let secret = '', weeks = [], published = new Set(), cur = 0, srcLabel = '';
+  let secret = '', weeks = [], published = new Set(), revoked = new Set(), cur = 0, srcLabel = '';
 
   /* ---------- Clé ---------- */
   $('key').value = ls.get('h-secret');
@@ -211,13 +219,13 @@ table.plan{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;
 
   /* ---------- Données : horaire en ligne (déchiffré avec la clé), sinon le dernier Excel importé ici ---------- */
   async function loadData() {
-    weeks = []; published = new Set(); srcLabel = '';
+    weeks = []; published = new Set(); srcLabel = ''; revoked = new Set();
     try {
       const f = await (await fetch('horaires.json?t=' + Date.now(), { cache: 'no-store' })).json();
       published = new Set((f.weeks || []).map(w => w.monday));
       const r = await H.openAdmin(f, secret);
       if (r.weeks) {
-        weeks = r.weeks.filter(w => w.filled);
+        weeks = r.weeks.filter(w => w.filled); revoked = new Set(r.revoked);
         srcLabel = 'Horaire en ligne, publié le ' + new Date(f.updated).toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' }) + ' à ' + new Date(f.updated).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' }) + '.';
       } else if (r.error === 'cle') srcLabel = 'Ta clé ne correspond pas à l’horaire en ligne.';
     } catch {}
@@ -285,16 +293,63 @@ table.plan{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;
     const rows = [];
     for (const p of ps) {
       const c = await H.personCode(secret, p.name), old = p.last.monday !== latest;
-      rows.push(`<li${old ? ' class="old"' : ''}><span class="nm">${esc(p.name)}${old ? `<small>dernier horaire : semaine ${esc(p.last.week)}</small>` : ''}</span><code>${H.showCode(c)}</code>
-        <button class="alt small" type="button" data-copy="${esc(siteURL() + '#code-' + c)}">Copier son lien</button></li>`);
+      const rv = revoked.has(H.normName(p.name));
+      rows.push(`<li class="${old ? 'old' : ''}${rv ? ' rev' : ''}"><span class="nm">${esc(p.name)}${rv ? '<small>accès révoqué</small>' : old ? `<small>dernier horaire : semaine ${esc(p.last.week)}</small>` : ''}</span><code>${H.showCode(c)}</code>
+        <span class="acts">${rv ? '' : `<button class="alt small" type="button" data-copy="${esc(siteURL() + '#code-' + c)}">Copier son lien</button>`}
+        <button class="small ${rv ? 'alt' : 'danger'}" type="button" data-rev="${esc(p.name)}" data-on="${rv ? 0 : 1}">${rv ? 'Rétablir l’accès' : 'Révoquer'}</button></span></li>`);
     }
     $('codes').innerHTML = rows.join('');
   }
   $('codes').onclick = async e => {
+    const rb = e.target.closest('[data-rev]');
+    if (rb) return toggleAccess(rb);
     const b = e.target.closest('[data-copy]'); if (!b) return;
     try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Lien copié'; } catch { b.textContent = 'Copie impossible'; }
     setTimeout(() => b.textContent = 'Copier son lien', 1800);
   };
+
+  /* Révoquer / rétablir : on republie l'horaire en ligne sans (ou avec) l'entrée de cette personne.
+     Premier appui = demande de confirmation sur le bouton lui-même, pour éviter une erreur. */
+  async function toggleAccess(b) {
+    const on = b.dataset.on === '1', name = b.dataset.rev;
+    if (!b.dataset.sure) {
+      b.dataset.sure = '1'; b.textContent = on ? 'Confirmer la révocation' : 'Confirmer';
+      setTimeout(() => { if (b.isConnected && b.dataset.sure && !b.disabled) { delete b.dataset.sure; b.textContent = on ? 'Révoquer' : 'Rétablir l’accès'; } }, 4000);
+      return;
+    }
+    const repo = ls.get('h-repo'), token = ls.get('h-token');
+    if (!repo || !token) { $('codesMsg').textContent = 'Remplis d’abord le dépôt et le jeton GitHub dans l’onglet Réglages.'; delete b.dataset.sure; b.textContent = on ? 'Révoquer' : 'Rétablir l’accès'; return; }
+    const next = new Set(revoked), k = H.normName(name);
+    on ? next.add(k) : next.delete(k);
+    b.disabled = true; b.textContent = 'Mise à jour…';
+    try {
+      const online = weeks.filter(w => published.has(w.monday));
+      await pushFile(online.length ? online : weeks, weeks, [...next], (on ? 'Accès révoqué : ' : 'Accès rétabli : ') + name, t => $('codesMsg').textContent = t);
+      revoked = next;
+      $('codesMsg').innerHTML = `<span class="ok">${on ? 'Accès révoqué' : 'Accès rétabli'} pour ${esc(name)}.</span> ${on ? 'Son code ne fonctionne plus d’ici une minute.' : 'Son code refonctionne d’ici une minute.'}`;
+      drawCodes();
+    } catch (e) {
+      $('codesMsg').textContent = e.message === 'Failed to fetch' ? 'Connexion à GitHub impossible.' : e.message;
+      b.disabled = false; delete b.dataset.sure; b.textContent = on ? 'Révoquer' : 'Rétablir l’accès';
+    }
+  }
+
+  /* Chiffre et envoie horaires.json sur GitHub */
+  async function pushFile(chosen, all, rev, message, say) {
+    const repo = ls.get('h-repo'), token = ls.get('h-token');
+    say('Chiffrement des horaires…');
+    const { file } = await H.buildFile(secret, chosen, (i, n) => say(`Chiffrement des horaires… ${i} sur ${n}`), all, rev);
+    const json = JSON.stringify(file);
+    say('Envoi en ligne…');
+    const url = `https://api.github.com/repos/${repo}/contents/horaires.json`;
+    const h = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' };
+    const cur0 = await fetch(url, { headers: h, cache: 'no-store' });
+    const sha = cur0.ok ? (await cur0.json()).sha : undefined;
+    const bytes = new TextEncoder().encode(json);
+    let bin = ''; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    const r = await fetch(url, { method: 'PUT', headers: h, body: JSON.stringify({ message, content: btoa(bin), sha }) });
+    if (!r.ok) throw new Error(r.status === 401 || r.status === 403 || r.status === 404 ? 'GitHub a refusé l’envoi : vérifie le dépôt et le jeton (onglet Réglages).' : 'Erreur GitHub ' + r.status + '.');
+  }
 
   /* ---------- Réglages ---------- */
   function fillSettings() {
@@ -342,18 +397,7 @@ table.plan{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;
     if (!repo || !token) { $('pubMsg').textContent = 'Remplis d’abord le dépôt et le jeton GitHub dans l’onglet Réglages.'; return; }
     $('pub').disabled = true;
     try {
-      $('pubMsg').textContent = 'Chiffrement des horaires…';
-      const { file } = await H.buildFile(secret, chosen, (i, n) => $('pubMsg').textContent = `Chiffrement des horaires… ${i} sur ${n}`, draft);
-      const json = JSON.stringify(file);
-      $('pubMsg').textContent = 'Envoi en ligne…';
-      const url = `https://api.github.com/repos/${repo}/contents/horaires.json`;
-      const h = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' };
-      const cur0 = await fetch(url, { headers: h, cache: 'no-store' });
-      const sha = cur0.ok ? (await cur0.json()).sha : undefined;
-      const bytes = new TextEncoder().encode(json);
-      let bin = ''; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
-      const r = await fetch(url, { method: 'PUT', headers: h, body: JSON.stringify({ message: 'Horaire semaines ' + chosen.map(w => w.week).join(', '), content: btoa(bin), sha }) });
-      if (!r.ok) throw new Error(r.status === 401 || r.status === 403 || r.status === 404 ? 'GitHub a refusé l’envoi : vérifie le dépôt et le jeton (onglet Réglages).' : 'Erreur GitHub ' + r.status + '.');
+      await pushFile(chosen, draft, [...revoked], 'Horaire semaines ' + chosen.map(w => w.week).join(', '), t => $('pubMsg').textContent = t);
       try { localStorage.setItem(SAVE, JSON.stringify({ label: draftLabel, at: Date.now(), weeks: draft })); } catch {}
       weeks = draft; published = new Set(chosen.map(w => w.monday));
       srcLabel = 'Horaire publié à l’instant (visible par les employés d’ici une minute).';

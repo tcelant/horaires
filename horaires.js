@@ -260,7 +260,8 @@
     }
   }
 
-  async function buildFile(secret, weeks, onProgress, allWeeks) {
+  async function buildFile(secret, weeks, onProgress, allWeeks, revoked) {
+    const rev = new Set((revoked || []).map(normName));
     const byPerson = groupPeople(weeks, allWeeks);
     const salt = g.crypto.getRandomValues(new Uint8Array(16));
     const iter = 120000;
@@ -268,6 +269,7 @@
     const codes = [];
     let i = 0;
     for (const [, p] of byPerson) {
+      if (rev.has(normName(p.name))) { onProgress && onProgress(++i, byPerson.size); continue; } /* accès révoqué : pas d'entrée */
       const code = await personCode(secret, p.name);
       const key = await keyFor(code, salt, iter, 'encrypt');
       const iv = g.crypto.getRandomValues(new Uint8Array(12));
@@ -284,7 +286,7 @@
     const all = (allWeeks || weeks).map(w => ({ name: w.name, week: w.week, monday: w.monday, filled: w.filled, people: w.people }));
     const akey = await keyFor('gerant:' + secret, salt, iter, 'encrypt');
     const aiv = g.crypto.getRandomValues(new Uint8Array(12));
-    const packed = await gzip(te.encode(JSON.stringify(all)));
+    const packed = await gzip(te.encode(JSON.stringify({ weeks: all, revoked: [...rev] })));
     file.admin = { iv: b64(aiv), ct: b64(new Uint8Array(await cr().encrypt({ name: 'AES-GCM', iv: aiv }, akey, packed))) };
     return { file, codes };
   }
@@ -299,7 +301,8 @@
       const salt = unb64(file.salt);
       const key = await keyFor('gerant:' + secret, salt, file.iter, 'decrypt');
       const pt = await cr().decrypt({ name: 'AES-GCM', iv: unb64(file.admin.iv) }, key, unb64(file.admin.ct));
-      return { weeks: JSON.parse(new TextDecoder().decode(await gunzip(new Uint8Array(pt)))) };
+      const o = JSON.parse(new TextDecoder().decode(await gunzip(new Uint8Array(pt))));
+      return Array.isArray(o) ? { weeks: o, revoked: [] } : { weeks: o.weeks || [], revoked: o.revoked || [] };
     } catch { return { error: 'cle' }; }
   }
 
