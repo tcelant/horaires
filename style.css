@@ -255,5 +255,5 @@ li.day{position:relative}
 .cg-dates label{display:grid;gap:4px;font-weight:600;font-size:14px}
 .cg-dates input{font:inherit;font-size:16px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit;min-width:0}
 /* Boutons des bulles de demande : plus d'espace entre Envoyer et Fermer */
-.rq #rqSend,.rq #cgSend{margin-bottom:16px}
+.rq #rqSend,.rq #cgSend{margin-bottom:22px}
 .rq button.alt{margin-top:0}
