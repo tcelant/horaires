@@ -6,8 +6,12 @@
 <title>Espace gérant</title>
 <meta name="claude:search" content="Espace gérant d'une application d'horaires : après la clé, planning de toute l'équipe pour la semaine en cours, onglet des codes des employés, import d'un nouvel horaire Excel et publication. Outil de planning d'équipe de magasin.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0a7a3e">
-<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#1d2630">
+<link rel="manifest" href="admin.webmanifest">
+<link rel="icon" href="admin-192.png">
+<link rel="apple-touch-icon" href="admin-apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gérant">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -87,12 +91,47 @@ button.danger[data-sure]{background:var(--red);color:#fff}
 .wlist label{display:flex;gap:10px;align-items:center;font-weight:400;background:var(--card);border-radius:10px;padding:10px 12px;margin:0;min-height:44px}
 .wlist input,.chk input{width:22px;min-height:22px;height:22px;flex:none;accent-color:var(--brand)}
 #pubMsg,#setMsg{color:var(--ink);font-weight:500}
+.seg-tabs .badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;margin-left:6px;border-radius:999px;background:var(--red);color:#fff;font-size:11.5px;font-weight:700;vertical-align:1px}
+.rq-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rq-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.rq-item{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:6px}
+.rq-item.done{opacity:.85}
+.rq-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.rq-day{font-weight:600}
+.rq-cmp{display:grid;gap:2px;font-size:14.5px}.rq-cmp .was{color:var(--mute);text-decoration:line-through}
+.rq-com{margin:0;font-style:italic;color:var(--mute);font-size:14px}
+.rq-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.rq-acts button:not(.small){flex:1;min-height:42px}
+.pill{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--line)}
+.pill.ok{background:light-dark(#e3f4e8,#173222);color:light-dark(#0a6a35,#8fdcaa)}.pill.no{background:light-dark(#fde6e4,#3a1a18);color:light-dark(#a3261c,#f3a49c)}
+.rq-done{margin-top:16px}.rq-done summary{cursor:pointer;font-weight:600;color:var(--mute)}
+.mday{display:none}
+@media(max-width:700px){
+  .grid-wrap{display:none}.mday{display:block}
+  .stats{grid-template-columns:1fr 1fr}
+  .mchips{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:4px 0 12px}
+  .mchips button{all:unset;cursor:pointer;display:grid;justify-items:center;padding:6px 0;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+  .mchips button small{font-size:11px;color:var(--mute);text-transform:uppercase}
+  .mchips button b{font-size:17px}
+  .mchips button.is-today{border-color:var(--brand)}
+  .mchips button[aria-selected="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+  .mchips button[aria-selected="true"] small{color:#fffc}
+  .mcount{margin:14px 2px 6px;font-weight:700;font-size:14px;color:var(--mute);text-transform:uppercase;letter-spacing:.03em}
+  .mlist{list-style:none;margin:0;padding:0;background:var(--card);border-radius:16px;border:1px solid var(--line)}
+  .mlist li{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .mlist li:last-child{border-bottom:0}
+  .mn{font-weight:600;font-size:14.5px;color:var(--ink)}
+  .ms{display:grid;gap:3px;justify-items:end;text-align:right}
+  .ms .pl{font-size:14px;white-space:nowrap}.ms .pl i{font-style:normal;color:var(--mute);font-size:12px}
+  .mrest{color:var(--mute);font-size:13.5px;margin:12px 2px}
+  .bar .brand{font-size:16px}
+}
 </style>
 </head>
 <body>
 <header class="bar"><div class="in">
   <span class="brand"><span class="mark" aria-hidden="true"><i></i></span>Espace gérant</span>
-  <span class="upl"><a class="btn alt small" href="index.html">Appli</a><button class="alt small" id="lock" type="button" hidden>Verrouiller</button></span>
+  <span class="upl"><button class="small" id="inst" type="button" hidden>Installer</button><a class="btn alt small" href="index.html">Appli</a><button class="alt small" id="lock" type="button" hidden>Verrouiller</button></span>
 </div></header>
 <main>
   <!-- 1. Clé -->
@@ -113,6 +152,7 @@ button.danger[data-sure]{background:var(--red);color:#fff}
     <div class="top2">
       <div class="seg-tabs" role="tablist">
         <button role="tab" aria-selected="true" data-tab="plan" type="button">Planning</button>
+        <button role="tab" aria-selected="false" data-tab="req" type="button">Demandes<span class="badge" id="rqBadge" hidden></span></button>
         <button role="tab" aria-selected="false" data-tab="codes" type="button">Codes</button>
         <button role="tab" aria-selected="false" data-tab="set" type="button">Réglages</button>
       </div>
@@ -127,8 +167,19 @@ button.danger[data-sure]{background:var(--red);color:#fff}
       </div>
       <div class="stats" id="stats"></div>
       <div class="grid-wrap"><table class="plan" id="plan"></table></div>
+      <div class="mday" id="mday"></div>
       <div class="legend" id="legend"></div>
       <p class="note" id="src" style="margin-top:12px"></p>
+    </div>
+
+    <div data-pane="req" hidden>
+      <div class="card">
+        <div class="rq-head"><h2 style="margin:0">Demandes de modification</h2><button class="alt small" id="rqReload" type="button">Actualiser</button></div>
+        <p class="note" id="rqInfo">Les employés demandent un changement en touchant le crayon d’un jour. Valide ou refuse ici, puis reporte les changements validés dans ton Excel.</p>
+        <p class="msg" id="rqMsg" role="status"></p>
+        <ul class="rq-list" id="rqList"></ul>
+        <details class="rq-done" id="rqDoneBox" hidden><summary id="rqDoneT">Demandes traitées</summary><ul class="rq-list" id="rqDone"></ul></details>
+      </div>
     </div>
 
     <div data-pane="codes" hidden>
@@ -152,6 +203,8 @@ button.danger[data-sure]{background:var(--red);color:#fff}
         <div class="row"><button id="saveSet" type="button">Enregistrer</button></div>
         <p class="msg" id="setMsg" role="status"></p>
         <p class="note">Ces réglages restent uniquement sur cet appareil.</p>
+        <h2 style="margin-top:22px">Sur ton téléphone</h2>
+        <p class="note">Installe l’espace gérant comme une appli, avec son icône sombre à étoile. <b>Android</b> : touche « Installer » en haut, ou menu ⋮ puis « Ajouter à l’écran d’accueil ». <b>iPhone</b> : dans Safari, touche Partager puis « Sur l’écran d’accueil ».</p>
       </div>
     </div>
   </section>
@@ -178,6 +231,7 @@ button.danger[data-sure]{background:var(--red);color:#fff}
   </div>
 </div>
 
+<script src="config.js"></script>
 <script src="horaires.js"></script>
 <script>
 {
@@ -211,6 +265,7 @@ button.danger[data-sure]{background:var(--red);color:#fff}
     $('enter').disabled = true; $('enter').textContent = 'Ouverture…'; $('gateMsg').textContent = '';
     secret = k; ls.set('h-secret', k);
     await loadData();
+    loadReqs();
     $('enter').disabled = false; $('enter').textContent = 'Entrer';
     $('gate').hidden = true; $('app').hidden = false; $('lock').hidden = false;
     draw();
@@ -251,10 +306,13 @@ button.danger[data-sure]{background:var(--red);color:#fff}
   };
 
   /* ---------- Planning de la semaine ---------- */
+  let mDay = null;
+  document.addEventListener('click', e => { const b = e.target.closest('[data-md]'); if (b) { mDay = +b.dataset.md; draw(); } });
   function draw() {
     $('src').textContent = srcLabel;
     if (!weeks.length) { $('wTitle').textContent = 'Aucun horaire pour le moment'; $('plan').innerHTML = ''; $('stats').innerHTML = ''; $('legend').innerHTML = ''; return; }
     const w = weeks[cur];
+    if (cur !== draw.lastCur) { mDay = null; draw.lastCur = cur; }
     $('wPrev').disabled = cur === 0; $('wNext').disabled = cur === weeks.length - 1;
     $('wTitle').innerHTML = `Semaine ${esc(w.week)}<small>${esc(H.weekRange(w.monday))}${published.has(w.monday) ? ' · en ligne' : ' · pas encore publiée'}</small>`;
     const today = H.localISO(new Date());
@@ -272,6 +330,17 @@ button.danger[data-sure]{background:var(--red);color:#fff}
       return `<tr><th class="who">${esc(p.name)}${sol}</th>${cells}<td><b>${sh(tot)}</b></td></tr>`;
     }).join('');
     $('plan').innerHTML = head + '<tbody>' + body + '</tbody>';
+    /* Sur téléphone : vue par jour (qui travaille, à quelle heure) au lieu du grand tableau */
+    if (mDay == null || mDay >= days.length) { const ti0 = days.indexOf(today); mDay = ti0 >= 0 ? ti0 : 0; }
+    const di = mDay;
+    const work = ppl.filter(p => p.days[di].seg.length).sort((a, b) => a.days[di].seg[0][0] - b.days[di].seg[0][0]);
+    const away = ppl.filter(p => !p.days[di].seg.length && p.days[di].codes.length);
+    const rest = ppl.filter(p => !p.days[di].seg.length && !p.days[di].codes.length);
+    $('mday').innerHTML = `<div class="mchips" role="tablist">${days.map((d, i) => `<button type="button" role="tab" data-md="${i}" aria-selected="${i === di}" class="${d === today ? 'is-today' : ''}"><small>${JOURS[i]}</small><b>${+d.slice(8)}</b></button>`).join('')}</div>
+      <p class="mcount">${work.length} au travail</p>
+      <ul class="mlist">${work.map(p => `<li><span class="mn">${esc(p.name)}</span><span class="ms">${p.days[di].seg.map(([a, b, r]) => `<span class="pl ${RAY[r] ? RAY[r][0] : ''}">${hm(a)}–${hm(b)}${r ? ` <i>${esc(r)}</i>` : ''}</span>`).join('')}</span></li>`).join('')}</ul>
+      ${away.length ? `<p class="mcount">Absents</p><ul class="mlist">${away.map(p => `<li><span class="mn">${esc(p.name)}</span><span class="ms"><span class="cd">${p.days[di].codes.map(c => esc(CODES[c] || c)).join(', ')}</span></span></li>`).join('')}</ul>` : ''}
+      ${rest.length ? `<p class="mrest">Repos : ${rest.map(p => esc(p.name)).join(', ')}</p>` : ''}`;
     const hours = ppl.reduce((t, p) => t + p.days.reduce((a, d) => a + d.min, 0), 0);
     const off = ppl.reduce((t, p) => t + p.days.filter(d => d.codes.some(c => c === 'CP' || c === 'MA')).length, 0);
     const ti = days.indexOf(today);
@@ -282,6 +351,55 @@ button.danger[data-sure]{background:var(--red);color:#fff}
   }
   $('wPrev').onclick = () => { if (cur > 0) { cur--; draw(); } };
   $('wNext').onclick = () => { if (cur < weeks.length - 1) { cur++; draw(); } };
+
+  /* ---------- Demandes de modification (service Google Apps Script) ---------- */
+  const RQ_URL = (window.HORAIRE_CONFIG || {}).demandesUrl || '';
+  let rqItems = [];
+  async function rqKey() {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('gerant-demandes:' + secret));
+    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+  async function rqCall(body) {
+    const r = await fetch(RQ_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...body, key: await rqKey() }) });
+    const j = await r.json(); if (!j.ok) throw new Error(j.error || 'refus'); return j;
+  }
+  const longDay = d => { const t = new Date(d + 'T12:00:00').toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const when = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('fr-BE', { day: 'numeric', month: 'short' }) + ' à ' + d.toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' }); };
+  async function loadReqs() {
+    if (!RQ_URL) { $('rqInfo').textContent = 'Les demandes ne sont pas encore activées : il manque l’adresse du service Google (voir les instructions).'; return; }
+    $('rqMsg').textContent = 'Chargement…';
+    try { rqItems = (await rqCall({ action: 'list' })).items || []; $('rqMsg').textContent = ''; }
+    catch (e) { $('rqMsg').textContent = e.message === 'cle' ? 'Le service des demandes ne reconnaît pas ta clé de gérant.' : 'Impossible de charger les demandes. Vérifie ta connexion.'; }
+    drawReqs();
+  }
+  function rqCard(r, open) {
+    const st = { 'acceptée': ['ok', 'Acceptée'], 'refusée': ['no', 'Refusée'], 'annulée': ['off', 'Retirée par l’employé'] }[r.status];
+    return `<li class="rq-item${open ? '' : ' done'}">
+      <div class="rq-top"><strong>${esc(r.name)}</strong><span class="note">${esc(when(r.at))}</span></div>
+      <div class="rq-day">${esc(longDay(r.day))}</div>
+      <div class="rq-cmp"><span class="was">Prévu : ${esc(r.old)}</span><span class="now">Demandé : <b>${esc(r.asked)}</b></span></div>
+      ${r.comment ? `<p class="rq-com">« ${esc(r.comment)} »</p>` : ''}
+      ${open ? `<div class="rq-acts"><button type="button" data-ok="${esc(r.id)}">Valider</button><button type="button" class="danger" data-no="${esc(r.id)}">Refuser</button></div>`
+             : `<div class="rq-acts"><span class="pill ${st ? st[0] : ''}">${st ? st[1] : esc(r.status)}</span>${r.status !== 'annulée' ? `<button type="button" class="alt small" data-undo="${esc(r.id)}">Remettre en attente</button>` : ''}</div>`}
+    </li>`;
+  }
+  function drawReqs() {
+    const open = rqItems.filter(r => r.status === 'attente').sort((a, b) => a.day < b.day ? -1 : 1);
+    const done = rqItems.filter(r => r.status !== 'attente').sort((a, b) => (a.decided || a.at) < (b.decided || b.at) ? 1 : -1).slice(0, 60);
+    $('rqList').innerHTML = open.length ? open.map(r => rqCard(r, true)).join('') : '<li class="note">Aucune demande en attente.</li>';
+    $('rqDone').innerHTML = done.map(r => rqCard(r, false)).join('');
+    $('rqDoneBox').hidden = !done.length; $('rqDoneT').textContent = `Demandes traitées (${done.length})`;
+    $('rqBadge').hidden = !open.length; $('rqBadge').textContent = open.length;
+  }
+  $('rqReload').onclick = loadReqs;
+  document.querySelector('[data-pane="req"]').addEventListener('click', async e => {
+    const b = e.target.closest('[data-ok],[data-no],[data-undo]'); if (!b) return;
+    const id = b.dataset.ok || b.dataset.no || b.dataset.undo;
+    const status = b.dataset.ok ? 'acceptée' : b.dataset.no ? 'refusée' : 'attente';
+    b.disabled = true;
+    try { await rqCall({ action: 'decide', id, status }); const r = rqItems.find(x => x.id === id); if (r) { r.status = status; r.decided = new Date().toISOString(); } drawReqs(); }
+    catch { $('rqMsg').textContent = 'Échec de l’enregistrement. Réessaie.'; b.disabled = false; }
+  });
 
   /* ---------- Codes ---------- */
   const siteURL = () => ls.get('h-site') || (/^https?:/.test(location.href) ? location.href.split('#')[0].replace(/admin\.html.*$/, '') : '');
@@ -407,6 +525,13 @@ button.danger[data-sure]{background:var(--red);color:#fff}
       $('pubMsg').textContent = e.message === 'Failed to fetch' ? 'Connexion à GitHub impossible.' : e.message;
     } finally { $('pub').disabled = false; }
   };
+
+  /* Installation de l'espace gérant comme une appli (icône différente de celle des employés) */
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  let instEvt = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEvt = e; $('inst').hidden = false; });
+  $('inst').onclick = async () => { if (!instEvt) return; instEvt.prompt(); await instEvt.userChoice.catch(() => {}); instEvt = null; $('inst').hidden = true; };
+  addEventListener('appinstalled', () => { $('inst').hidden = true; });
 
   /* Ouverture directe si la clé est déjà enregistrée sur cet appareil */
   if (ls.get('h-secret')) enter(ls.get('h-secret'));

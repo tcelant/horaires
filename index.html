@@ -19,7 +19,8 @@
 </head>
 <body>
 <header class="bar"><div class="in">
-  <span class="brand"><img class="logo" src="logo.png" alt="" onerror="this.remove()"><span class="mark" aria-hidden="true"><i></i></span>Mon horaire</span>
+  <span class="brand"><img class="logo" src="logo.png" alt="" onerror="this.remove()"><span class="mark" aria-hidden="true"><i></i></span><span class="pg"><button type="button" class="pg-b" id="pgB" aria-haspopup="true" aria-expanded="false" disabled><span id="pgT">Mon horaire</span><svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <span class="pg-m" id="pgM" hidden role="menu"><button type="button" role="menuitem" data-pg="view" aria-current="true">Mon horaire</button><button type="button" role="menuitem" data-pg="mreq">Mes demandes</button></span></span></span>
   <div class="me" id="me" hidden>
     <button class="avatar" id="av" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Mon compte"></button>
     <div class="menu" id="menu" hidden><p class="mstate" id="pushState">Notifications : vérification…</p><button id="reSub" type="button">Réactiver les notifications</button><button id="adm" type="button" hidden>Espace gérant</button><button id="out" type="button">Changer de code</button></div>
@@ -63,6 +64,10 @@
     <div id="week"></div>
     <p class="note upd" id="upd"></p>
   </section>
+  <section id="mreq" hidden>
+    <h1 class="pg-h">Mes demandes</h1>
+    <p class="note">Bientôt disponible.</p>
+  </section>
 </main>
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shT">
   <div class="sheet-in">
@@ -70,6 +75,23 @@
     <ol id="shSteps"></ol>
     <button type="button" id="shClose">J’ai compris</button>
   </div>
+</div>
+<div class="sheet" id="rq" hidden role="dialog" aria-modal="true" aria-labelledby="rqT">
+  <form class="sheet-in rq" id="rqF" novalidate>
+    <h2 id="rqT">Modifier ce jour</h2>
+    <p class="rq-sub" id="rqSub"></p>
+    <div id="rqPend"></div>
+    <div id="rqEdit">
+      <p class="rq-lbl">Ce que tu as réellement fait :</p>
+      <div id="rqRows"></div>
+      <button type="button" class="rq-add" id="rqAdd">+ Ajouter une plage</button>
+      <label class="rq-chk"><input type="checkbox" id="rqOff"> Je n’ai pas travaillé ce jour-là</label>
+      <textarea id="rqCom" rows="2" maxlength="400" placeholder="Raison ou précision (facultatif)"></textarea>
+      <p class="msg" id="rqMsg" role="status"></p>
+      <button type="submit" id="rqSend">Envoyer la demande</button>
+    </div>
+    <button type="button" class="alt" id="rqClose">Fermer</button>
+  </form>
 </div>
 <script src="config.js"></script>
 <script src="horaires.js"></script>
@@ -96,7 +118,7 @@
   }
 
   function show() {
-    $('login').hidden = true; $('view').hidden = false; $('me').hidden = false;
+    $('login').hidden = true; $('me').hidden = false; $('pgB').disabled = false; setPage(page, true);
     const fn = firstName(data.name);
     $('av').textContent = fn.slice(0, 1).toUpperCase() + (data.name.split(' ')[0] !== fn ? data.name.slice(0, 1).toUpperCase() : '');
     const now = new Date();
@@ -111,6 +133,7 @@
     $('weeks').hidden = weeks.length < 2;
     $('next').innerHTML = H.nextHTML(weeks);
     drawWeek(true);
+    loadReqs();
     const d = new Date(file.updated);
     $('upd').textContent = 'Mis à jour le ' + d.toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' }) + ' à ' + d.toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' }) + '. En cas de doute, demande à ton responsable.';
   }
@@ -155,6 +178,93 @@
   let fitT; addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitRays, 120); });
   if (document.fonts) document.fonts.ready.then(() => fitRays());
 
+  /* ---------- Demandes de modification : crayon en haut à droite de chaque jour ---------- */
+  const PEN_ICO = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 6.5l4 4" stroke="currentColor" stroke-width="1.8"/></svg>';
+  const RQ_URL = (window.HORAIRE_CONFIG || {}).demandesUrl || '';
+  const hmn = m => Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0');
+  const segTxt = seg => seg.length ? seg.map(([a, b]) => hmn(a) + '–' + hmn(b)).join(', ') : 'Repos';
+  const dayOf = d => { for (const w of weeks) for (const x of w.days) if (x.d === d) return x; return null; };
+  const longDay = d => { const t = new Date(d + 'T12:00:00').toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); };
+  let reqs = [];
+  const reqKey = () => 'h-req:' + H.normName(data.name);
+  async function who() {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('demandes:' + store.get()));
+    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+  async function rqCall(body) {
+    if (!RQ_URL) throw new Error('off');
+    const r = await fetch(RQ_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+    const j = await r.json(); if (!j.ok) throw new Error(j.error || 'refus'); return j;
+  }
+  async function loadReqs() {
+    try { reqs = JSON.parse(localStorage.getItem(reqKey()) || '[]'); } catch { reqs = []; }
+    drawReqs();
+    if (!RQ_URL) return;
+    try { reqs = (await rqCall({ action: 'mine', who: await who() })).items || []; localStorage.setItem(reqKey(), JSON.stringify(reqs)); drawReqs(); } catch {}
+  }
+  const ST = { attente: ['en attente', 'wait'], 'acceptée': ['acceptée', 'ok'], 'refusée': ['refusée', 'no'] };
+  function drawReqs() {
+    for (const li of $('week').querySelectorAll('li.day')) {
+      li.querySelector('.rq-st')?.remove();
+      const r = reqs.filter(x => x.day === li.dataset.d && ST[x.status]).pop();
+      if (!r) continue;
+      const [lbl, k] = ST[r.status];
+      li.querySelector('.db').insertAdjacentHTML('beforeend', `<div class="rq-st ${k}">Modification ${lbl} : ${H.esc(r.asked)}</div>`);
+    }
+  }
+  function addRow(a, b) {
+    const v = m => m == null ? '' : String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    $('rqRows').insertAdjacentHTML('beforeend', `<div class="rq-row"><input type="time" step="900" value="${v(a)}" aria-label="Début"><span>à</span><input type="time" step="900" value="${v(b)}" aria-label="Fin"><button type="button" class="rq-del" aria-label="Retirer cette plage">×</button></div>`);
+  }
+  let rqDay = null;
+  function openReq(d) {
+    rqDay = d; const day = dayOf(d);
+    $('rqSub').textContent = longDay(d) + ' · prévu : ' + segTxt(day ? day.seg : []);
+    const p = reqs.filter(x => x.day === d && x.status === 'attente').pop();
+    $('rqPend').innerHTML = p ? `<div class="rq-st wait">Demande déjà envoyée : ${H.esc(p.asked)}<button type="button" class="linkish" data-cancel="${H.esc(p.id)}">Retirer</button></div>` : '';
+    $('rqRows').innerHTML = ''; (day && day.seg.length ? day.seg : [[null, null]]).forEach(([a, b]) => addRow(a, b));
+    $('rqOff').checked = false; $('rqRows').hidden = $('rqAdd').hidden = false; $('rqCom').value = ''; $('rqMsg').textContent = '';
+    $('rqSend').disabled = false; $('rqSend').textContent = 'Envoyer la demande';
+    $('rq').hidden = false;
+  }
+  $('rqAdd').onclick = () => addRow(null, null);
+  $('rqRows').onclick = e => { const b = e.target.closest('.rq-del'); if (b) b.parentElement.remove(); };
+  $('rqOff').onchange = () => { $('rqRows').hidden = $('rqAdd').hidden = $('rqOff').checked; };
+  $('rqClose').onclick = () => $('rq').hidden = true;
+  $('rq').onclick = e => { if (e.target === $('rq')) $('rq').hidden = true; };
+  $('rqPend').onclick = async e => {
+    const b = e.target.closest('[data-cancel]'); if (!b) return;
+    b.disabled = true;
+    try { await rqCall({ action: 'cancel', id: b.dataset.cancel, who: await who() }); reqs = reqs.filter(x => x.id !== b.dataset.cancel); localStorage.setItem(reqKey(), JSON.stringify(reqs)); drawReqs(); $('rqPend').innerHTML = ''; }
+    catch { b.disabled = false; }
+  };
+  $('rqF').onsubmit = async e => {
+    e.preventDefault();
+    const toM = v => { const [h, m] = v.split(':').map(Number); return h * 60 + m; };
+    let seg = [];
+    if (!$('rqOff').checked) {
+      for (const r of $('rqRows').querySelectorAll('.rq-row')) {
+        const [a, b] = [...r.querySelectorAll('input')].map(i => i.value);
+        if (!a && !b) continue;
+        if (!a || !b || toM(b) <= toM(a)) { $('rqMsg').textContent = 'Vérifie les heures : chaque plage a un début et une fin plus tardive.'; return; }
+        seg.push([toM(a), toM(b)]);
+      }
+      if (!seg.length) { $('rqMsg').textContent = 'Indique au moins une plage, ou coche « Je n’ai pas travaillé ».'; return; }
+      seg.sort((x, y) => x[0] - y[0]);
+    }
+    const day = dayOf(rqDay);
+    const asked = $('rqOff').checked ? 'Pas travaillé' : segTxt(seg);
+    if (!RQ_URL) { $('rqMsg').textContent = 'Les demandes ne sont pas encore activées par ton responsable.'; return; }
+    $('rqSend').disabled = true; $('rqSend').textContent = 'Envoi…';
+    try {
+      const j = await rqCall({ action: 'submit', who: await who(), name: data.name, day: rqDay, old: segTxt(day ? day.seg : []), asked, comment: $('rqCom').value.trim() });
+      reqs.push({ id: j.id, day: rqDay, asked, status: 'attente' });
+      localStorage.setItem(reqKey(), JSON.stringify(reqs)); drawReqs();
+      $('rq').hidden = true;
+    } catch { $('rqMsg').textContent = 'Envoi impossible. Vérifie ta connexion et réessaie.'; $('rqSend').disabled = false; $('rqSend').textContent = 'Envoyer la demande'; }
+  };
+  $('week').addEventListener('click', e => { const b = e.target.closest('.rq-b'); if (b) openReq(b.closest('li.day').dataset.d); });
+
   /* ---------- Notes perso par jour : gardées seulement sur ce téléphone ---------- */
   const notesKey = () => 'h-notes:' + H.normName(data.name);
   const readNotes = () => { try { return JSON.parse(localStorage.getItem(notesKey()) || '{}'); } catch { return {}; } };
@@ -177,7 +287,9 @@
         <div class="dnote-e" hidden><textarea rows="3" maxlength="1000" placeholder="Ta note pour ce jour (visible seulement sur ce téléphone)"></textarea><button type="button" class="dnote-ok">OK</button></div>`;
       box.querySelector('textarea').value = t;
       li.querySelector('.db').appendChild(box);
+      li.insertAdjacentHTML('beforeend', `<button type="button" class="rq-b" aria-label="Demander une modification de ce jour" title="Demander une modification">${PEN_ICO}</button>`);
     }
+    drawReqs();
   }
   const grow = ta => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
   const closeNote = box => {
@@ -240,6 +352,18 @@
   /* Le lien vers l'espace gérant n'apparaît que sur l'appareil du gérant (celui qui a la clé) */
   try { if (localStorage.getItem('h-secret')) $('adm').hidden = $('admLogin').hidden = false; } catch {}
   $('adm').onclick = () => { location.href = 'admin.html'; };
+  /* Menu déroulant du titre : Mon horaire / Mes demandes */
+  let page = 'view';
+  const setPage = (pg, keep) => {
+    page = pg; $('pgM').hidden = true; $('pgB').setAttribute('aria-expanded', 'false');
+    $('view').hidden = pg !== 'view'; $('mreq').hidden = pg !== 'mreq';
+    $('pgT').textContent = pg === 'mreq' ? 'Mes demandes' : 'Mon horaire';
+    for (const b of $('pgM').querySelectorAll('[data-pg]')) b.setAttribute('aria-current', b.dataset.pg === pg);
+    if (!keep) scrollTo({ top: 0 });
+  };
+  $('pgB').onclick = e => { e.stopPropagation(); const m = $('pgM'); m.hidden = !m.hidden; $('pgB').setAttribute('aria-expanded', !m.hidden); };
+  $('pgM').onclick = e => { const b = e.target.closest('[data-pg]'); if (b) setPage(b.dataset.pg); };
+  document.addEventListener('click', () => { $('pgM').hidden = true; $('pgB').setAttribute('aria-expanded', 'false'); });
   $('av').onclick = e => { e.stopPropagation(); const m = $('menu'); m.hidden = !m.hidden; $('av').setAttribute('aria-expanded', !m.hidden); };
   document.addEventListener('click', () => { $('menu').hidden = true; $('av').setAttribute('aria-expanded', 'false'); });
 
@@ -265,7 +389,7 @@
     const c = H.normCode(e.target.value).slice(0, 8);
     e.target.value = c.length > 4 ? c.slice(0, 4) + '-' + c.slice(4) : c;
   });
-  $('out').onclick = () => { store.set(null); data = null; $('view').hidden = true; $('login').hidden = false; $('me').hidden = true; $('menu').hidden = true; $('code').value = ''; $('code').focus(); };
+  $('out').onclick = () => { store.set(null); data = null; $('view').hidden = true; $('mreq').hidden = true; $('pgB').disabled = true; page = 'view'; $('pgT').textContent = 'Mon horaire'; $('login').hidden = false; $('me').hidden = true; $('menu').hidden = true; $('code').value = ''; $('code').focus(); };
 
   /* Revenir sur l'appli après quelques heures : on recharge l'horaire */
   document.addEventListener('visibilitychange', () => { if (!document.hidden && data && store.get()) tryCode(store.get(), true); });

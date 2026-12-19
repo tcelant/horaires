@@ -155,7 +155,6 @@ label{display:block;font-weight:600;margin:0 0 6px}
 .seg{flex-wrap:nowrap;justify-content:space-between}
 .seg .ts{flex:0 0 auto}.seg .ray{flex:0 0 auto}
 .nseg{flex-wrap:nowrap}.nseg .ray{flex:0 0 auto}
-.day .db{padding-right:0}
 .seg .ray{font-size:11px;padding:2px 8px}
 .t{font-size:17px}
 
@@ -189,3 +188,39 @@ li.day{position:relative}
 .shot[disabled]{opacity:.6}
 .nseg>span:first-child,.seg .t{white-space:nowrap}
 .nseg>span:first-child{flex:0 0 auto}
+
+/* Demandes de modification */
+.rq-b{all:unset;cursor:pointer;position:absolute;top:6px;right:6px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;color:var(--mute);opacity:.5}
+.rq-b:hover,.rq-b:focus-visible{opacity:1;color:var(--brand)}
+.day .db{padding-right:30px}
+.rq-st{margin-top:4px;font-size:12.5px;font-weight:600;padding:5px 9px;border-radius:8px;display:flex;align-items:center;gap:8px;justify-content:space-between}
+.rq-st.wait{background:light-dark(#fff2d6,#3b2f14);color:light-dark(#8a5a00,#f3cf86)}
+.rq-st.ok{background:light-dark(#e3f4e8,#173222);color:light-dark(#0a6a35,#8fdcaa)}
+.rq-st.no{background:light-dark(#fde6e4,#3a1a18);color:light-dark(#a3261c,#f3a49c)}
+.rq h2{margin:0 0 2px}
+.rq-sub{margin:0 0 12px;color:var(--mute);font-size:14.5px}
+.rq-lbl{margin:6px 0 8px;font-weight:600;font-size:15px}
+.rq-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.rq-row input{flex:1;min-width:0;font:inherit;font-size:17px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit}
+.rq-row span{color:var(--mute)}
+.rq .rq-del{all:unset;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;color:var(--mute);font-size:22px}
+.rq .rq-add{all:unset;cursor:pointer;color:var(--brand);font-weight:600;font-size:14.5px;padding:4px 0;width:auto}
+.rq-chk{display:flex;align-items:center;gap:8px;margin:12px 0 10px;font-size:15px}
+.rq-chk input{width:20px;height:20px;accent-color:var(--brand)}
+.rq textarea{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit;resize:none;margin-bottom:6px}
+.rq #rqSend{margin-bottom:8px}
+.rq .linkish{all:unset;cursor:pointer;text-decoration:underline;font-weight:700;width:auto}
+.rq [hidden]{display:none!important}
+
+/* Titre en menu déroulant : Mon horaire / Mes demandes */
+.pg{position:relative;display:inline-flex}
+.pg-b{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font:inherit;color:inherit;border-radius:10px;padding:2px 4px;margin-left:-4px}
+.pg-b[disabled]{cursor:default}.pg-b[disabled] .chev{display:none}
+.pg-b:focus-visible{outline:2px solid var(--brand)}
+.pg-b .chev{transition:transform .15s}.pg-b[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.pg-m{position:absolute;top:calc(100% + 8px);left:-8px;z-index:30;min-width:200px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;display:grid}
+.pg-m[hidden]{display:none}
+.pg-m button{all:unset;cursor:pointer;padding:11px 12px;border-radius:10px;font-size:16px;font-weight:600}
+.pg-m button:hover{background:var(--bg)}
+.pg-m button[aria-current="true"]{color:var(--brand)}
+.pg-h{font-size:26px;margin:18px 0 6px}

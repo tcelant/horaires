@@ -1,0 +1,75 @@
+/**
+ * Demandes de modification d'horaire.
+ * À coller dans Extensions > Apps Script d'une feuille Google, puis Déployer > Nouveau déploiement > Application Web
+ * (Exécuter en tant que : moi ; Qui a accès : tout le monde).
+ * La première fois que l'espace gérant lit les demandes, sa clé (empreinte) est retenue : ensuite, lui seul peut les lire et les valider.
+ */
+const ONGLET = 'Demandes';
+const ENTETES = ['id', 'reçue le', 'who', 'employé', 'jour', 'prévu', 'demandé', 'commentaire', 'statut', 'décidée le'];
+
+function feuille_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let s = ss.getSheetByName(ONGLET);
+  if (!s) { s = ss.insertSheet(ONGLET); s.appendRow(ENTETES); s.setFrozenRows(1); }
+  return s;
+}
+function reponse_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+const txt_ = (v, n) => "'" + String(v == null ? '' : v).slice(0, n || 300); /* l'apostrophe garde le texte tel quel dans la feuille */
+
+function doGet() { return reponse_({ ok: true, service: 'demandes-horaire' }); }
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const b = JSON.parse(e.postData.contents || '{}');
+    const s = feuille_();
+    const props = PropertiesService.getScriptProperties();
+    const gerant = () => {
+      if (!b.key || String(b.key).length < 32) return false;
+      const k = props.getProperty('CLE_GERANT');
+      if (!k) { props.setProperty('CLE_GERANT', b.key); return true; }
+      return k === b.key;
+    };
+    const lignes = () => s.getLastRow() > 1 ? s.getRange(2, 1, s.getLastRow() - 1, ENTETES.length).getValues() : [];
+    const vers = r => ({ id: r[0], at: String(r[1]), name: r[3], day: String(r[4]), old: r[5], asked: r[6], comment: r[7], status: r[8], decided: String(r[9]) });
+
+    if (b.action === 'submit') {
+      if (!b.who || !b.name || !/^\d{4}-\d{2}-\d{2}$/.test(b.day || '')) return reponse_({ ok: false, error: 'incomplet' });
+      const mine = lignes().filter(r => r[2] === b.who && r[8] === 'attente');
+      if (mine.length >= 20) return reponse_({ ok: false, error: 'trop' });
+      const id = Utilities.getUuid();
+      s.appendRow([id, txt_(new Date().toISOString()), txt_(b.who, 80), txt_(b.name, 80), txt_(b.day, 10), txt_(b.old), txt_(b.asked), txt_(b.comment, 500), 'attente', '']);
+      return reponse_({ ok: true, id });
+    }
+    if (b.action === 'mine') {
+      if (!b.who) return reponse_({ ok: false });
+      return reponse_({ ok: true, items: lignes().filter(r => r[2] === b.who).map(vers) });
+    }
+    if (b.action === 'cancel') {
+      const all = lignes();
+      const i = all.findIndex(r => r[0] === b.id && r[2] === b.who && r[8] === 'attente');
+      if (i < 0) return reponse_({ ok: false });
+      s.getRange(i + 2, 9, 1, 2).setValues([['annulée', txt_(new Date().toISOString())]]);
+      return reponse_({ ok: true });
+    }
+    if (b.action === 'list') {
+      if (!gerant()) return reponse_({ ok: false, error: 'cle' });
+      return reponse_({ ok: true, items: lignes().map(vers) });
+    }
+    if (b.action === 'decide') {
+      if (!gerant()) return reponse_({ ok: false, error: 'cle' });
+      if (['acceptée', 'refusée', 'attente'].indexOf(b.status) < 0) return reponse_({ ok: false });
+      const all = lignes();
+      const i = all.findIndex(r => r[0] === b.id);
+      if (i < 0) return reponse_({ ok: false });
+      s.getRange(i + 2, 9, 1, 2).setValues([[b.status, b.status === 'attente' ? '' : txt_(new Date().toISOString())]]);
+      return reponse_({ ok: true });
+    }
+    return reponse_({ ok: false, error: 'action' });
+  } catch (err) {
+    return reponse_({ ok: false, error: 'serveur' });
+  } finally {
+    lock.releaseLock();
+  }
+}
