@@ -181,7 +181,7 @@ button.danger[data-sure]{background:var(--red);color:#fff}
     <div data-pane="req" hidden>
       <div class="card">
         <div class="rq-head"><h2 style="margin:0">Demandes de modification</h2><button class="alt small" id="rqReload" type="button">Actualiser</button></div>
-        <p class="note" id="rqInfo">Les employés demandent un congé ou une modification d’horaire en touchant le crayon d’un jour. Valide ou refuse ici, puis reporte les changements validés dans ton Excel.</p>
+        <p class="note" id="rqInfo">Les employés demandent un congé payé depuis « Mes demandes », ou une modification d’horaire en touchant le crayon d’un jour. Valide ou refuse ici, puis reporte les changements validés dans ton Excel.</p>
         <p class="msg" id="rqMsg" role="status"></p>
         <ul class="rq-list" id="rqList"></ul>
         <details class="rq-done" id="rqDoneBox" hidden><summary id="rqDoneT">Demandes traitées</summary><ul class="rq-list" id="rqDone"></ul></details>
@@ -383,8 +383,8 @@ button.danger[data-sure]{background:var(--red);color:#fff}
     const st = { 'acceptée': ['ok', 'Acceptée'], 'refusée': ['no', 'Refusée'], 'annulée': ['off', 'Retirée par l’employé'] }[r.status];
     return `<li class="rq-item${open ? '' : ' done'}">
       <div class="rq-top"><strong>${esc(r.name)}</strong><span class="note">${esc(when(r.at))}</span></div>
-      <div class="rq-day"><span class="rq-kind ${r.type === 'congé' ? 'cg' : 'md'}">${r.type === 'congé' ? 'Congé payé' : 'Modification'}</span>${esc(longDay(r.day))}</div>
-      <div class="rq-cmp"><span class="was">Prévu : ${esc(r.old)}</span><span class="now">${r.type === 'congé' ? '<b>Congé payé demandé</b>' : `Demandé : <b>${esc(r.asked)}</b>`}</span></div>
+      <div class="rq-day"><span class="rq-kind ${r.type === 'congé' ? 'cg' : 'md'}">${r.type === 'congé' ? 'Congé payé' : 'Modification'}</span>${r.type === 'congé' ? esc(r.asked) : esc(longDay(r.day))}</div>
+      ${r.type === 'congé' ? '' : `<div class="rq-cmp"><span class="was">Prévu : ${esc(r.old)}</span><span class="now">Demandé : <b>${esc(r.asked)}</b></span></div>`}
       ${r.comment ? `<p class="rq-com">« ${esc(r.comment)} »</p>` : ''}
       ${open ? `<div class="rq-acts"><button type="button" data-ok="${esc(r.id)}">Valider</button><button type="button" class="danger" data-no="${esc(r.id)}">Refuser</button></div>`
              : `<div class="rq-acts"><span class="pill ${st ? st[0] : ''}">${st ? st[1] : esc(r.status)}</span>${r.status !== 'annulée' ? `<button type="button" class="alt small" data-undo="${esc(r.id)}">Remettre en attente</button>` : ''}</div>`}

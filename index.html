@@ -66,6 +66,7 @@
   </section>
   <section id="mreq" hidden>
     <div class="mreq-h"><h1 class="pg-h">Mes demandes</h1><button type="button" class="alt small" id="mreqR">Actualiser</button></div>
+    <button type="button" class="cg-btn" id="cgOpen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Demander un congé payé</button>
     <div id="mreqList"></div>
   </section>
 </main>
@@ -78,15 +79,10 @@
 </div>
 <div class="sheet" id="rq" hidden role="dialog" aria-modal="true" aria-labelledby="rqT">
   <form class="sheet-in rq" id="rqF" novalidate>
-    <h2 id="rqT">Faire une demande</h2>
+    <h2 id="rqT">Modifier ce jour</h2>
     <p class="rq-sub" id="rqSub"></p>
     <div id="rqPend"></div>
     <div id="rqEdit">
-      <div class="rq-type" role="radiogroup" aria-label="Type de demande">
-        <label><input type="radio" name="rqType" value="modification" checked><span>Modification d’horaire</span></label>
-        <label><input type="radio" name="rqType" value="congé"><span>Congé payé</span></label>
-      </div>
-      <div id="rqCongeInfo" class="rq-info" hidden><b>Uniquement pour les congés payés.</b> Pour une demande de repos, une maladie, un congé sans solde ou un autre motif, adresse-toi directement à ton responsable. La demande porte sur toute la journée : précise ci-dessous si tu veux autre chose (demi-journée…).</div>
       <p class="rq-lbl" id="rqLbl">Ce que tu as réellement fait :</p>
       <div id="rqRows"></div>
       <button type="button" class="rq-add" id="rqAdd">+ Ajouter une plage</button>
@@ -96,6 +92,17 @@
       <button type="submit" id="rqSend">Envoyer la demande</button>
     </div>
     <button type="button" class="alt" id="rqClose">Fermer</button>
+  </form>
+</div>
+<div class="sheet" id="cg" hidden role="dialog" aria-modal="true" aria-labelledby="cgT">
+  <form class="sheet-in rq" id="cgF" novalidate>
+    <h2 id="cgT">Demande de congé payé</h2>
+    <div class="rq-info"><b>Uniquement pour les congés payés.</b> Pour une demande de repos, une maladie, un congé sans solde ou un autre motif, adresse-toi directement à ton responsable.</div>
+    <div class="cg-dates"><label>Du<input type="date" id="cgFrom" required></label><label>Au<input type="date" id="cgTo" required></label></div>
+    <textarea id="cgCom" rows="2" maxlength="400" placeholder="Précision (facultatif) : demi-journée…"></textarea>
+    <p class="msg" id="cgMsg" role="status"></p>
+    <button type="submit" id="cgSend">Envoyer la demande</button>
+    <button type="button" class="alt" id="cgClose">Fermer</button>
   </form>
 </div>
 <script src="config.js"></script>
@@ -212,12 +219,12 @@
   function drawReqs() {
     const box = $('mreqList'); if (!box) return;
     const list = reqs.filter(x => ST[x.status]).slice().sort((a, b) => (b.at || '') < (a.at || '') ? -1 : (b.at || '') > (a.at || '') ? 1 : (a.day < b.day ? 1 : -1));
-    if (!list.length) { box.innerHTML = '<p class="note mreq-empty">Aucune demande pour l’instant. Pour en faire une, touche le crayon en haut à droite d’un jour de ton horaire.</p>'; return; }
+    if (!list.length) { box.innerHTML = '<p class="note mreq-empty">Aucune demande pour l’instant. Pour un congé payé, utilise le bouton ci-dessus. Pour corriger un jour, touche le crayon en haut à droite de ce jour dans ton horaire.</p>'; return; }
     box.innerHTML = '<ul class="mreq-l">' + list.map(r => {
       const [lbl, k] = ST[r.status], cg = r.type === 'congé';
       const sent = r.at && !isNaN(new Date(r.at)) ? 'Envoyée le ' + new Date(r.at).toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' }) : 'Envoyée';
       return `<li class="mreq-i"><div class="mreq-top"><span class="mreq-k ${cg ? 'cg' : 'md'}">${cg ? 'Congé payé' : 'Modification'}</span><span class="mreq-s ${k}">${cg ? lbl.replace('acceptée', 'accepté').replace('refusée', 'refusé') : lbl}</span></div>
-        <div class="mreq-d">${H.esc(longDay(r.day))}</div>
+        <div class="mreq-d">${cg ? H.esc(r.asked) : H.esc(longDay(r.day))}</div>
         ${cg ? '' : `<div class="mreq-a">${H.esc(r.asked)}</div>`}
         <div class="mreq-f"><span>${sent}</span>${r.status === 'attente' && r.id ? `<button type="button" class="linkish" data-cancel="${H.esc(r.id)}">Retirer</button>` : ''}</div></li>`;
     }).join('') + '</ul>';
@@ -230,22 +237,13 @@
   function openReq(d) {
     rqDay = d; const day = dayOf(d);
     $('rqSub').textContent = longDay(d) + ' · prévu : ' + segTxt(day ? day.seg : []);
-    const p = reqs.filter(x => x.day === d && x.status === 'attente').pop();
-    $('rqPend').innerHTML = p ? `<div class="rq-st wait">${p.type === 'congé' ? 'Demande de congé payé déjà envoyée' : 'Demande déjà envoyée : ' + H.esc(p.asked)}<button type="button" class="linkish" data-cancel="${H.esc(p.id)}">Retirer</button></div>` : '';
+    const p = reqs.filter(x => x.day === d && x.status === 'attente' && x.type !== 'congé').pop();
+    $('rqPend').innerHTML = p ? `<div class="rq-st wait">Demande déjà envoyée : ${H.esc(p.asked)}<button type="button" class="linkish" data-cancel="${H.esc(p.id)}">Retirer</button></div>` : '';
     $('rqRows').innerHTML = ''; (day && day.seg.length ? day.seg : [[null, null]]).forEach(([a, b]) => addRow(a, b));
-    $('rqF').querySelector('[name=rqType][value=modification]').checked = true; setType();
     $('rqOff').checked = false; $('rqRows').hidden = $('rqAdd').hidden = false; $('rqCom').value = ''; $('rqMsg').textContent = '';
     $('rqSend').disabled = false; $('rqSend').textContent = 'Envoyer la demande';
     $('rq').hidden = false;
   }
-  const rqType = () => $('rqF').querySelector('[name=rqType]:checked').value;
-  function setType() {
-    const c = rqType() === 'congé';
-    $('rqCongeInfo').hidden = !c; $('rqLbl').hidden = c; $('rqRows').hidden = $('rqAdd').hidden = c || $('rqOff').checked;
-    $('rqOff').parentElement.hidden = c;
-    $('rqCom').placeholder = c ? 'Précision (facultatif)' : 'Raison ou précision (facultatif)';
-  }
-  $('rqF').addEventListener('change', e => { if (e.target.name === 'rqType') setType(); });
   $('rqAdd').onclick = () => addRow(null, null);
   $('rqRows').onclick = e => { const b = e.target.closest('.rq-del'); if (b) b.parentElement.remove(); };
   $('rqOff').onchange = () => { $('rqRows').hidden = $('rqAdd').hidden = $('rqOff').checked; };
@@ -268,7 +266,7 @@
     e.preventDefault();
     const toM = v => { const [h, m] = v.split(':').map(Number); return h * 60 + m; };
     let seg = [];
-    const type = rqType();
+    const type = 'modification';
     if (type === 'modification' && !$('rqOff').checked) {
       for (const r of $('rqRows').querySelectorAll('.rq-row')) {
         const [a, b] = [...r.querySelectorAll('input')].map(i => i.value);
@@ -280,7 +278,7 @@
       seg.sort((x, y) => x[0] - y[0]);
     }
     const day = dayOf(rqDay);
-    const asked = type === 'congé' ? 'Congé payé' : $('rqOff').checked ? 'Pas travaillé' : segTxt(seg);
+    const asked = $('rqOff').checked ? 'Pas travaillé' : segTxt(seg);
     if (!RQ_URL) { $('rqMsg').textContent = 'Les demandes ne sont pas encore activées par ton responsable.'; return; }
     $('rqSend').disabled = true; $('rqSend').textContent = 'Envoi…';
     try {
@@ -291,6 +289,33 @@
       $('rq').hidden = true;
     } catch { $('rqMsg').textContent = 'Envoi impossible. Vérifie ta connexion et réessaie.'; $('rqSend').disabled = false; $('rqSend').textContent = 'Envoyer la demande'; }
   };
+  /* Demande de congé payé (une période), depuis « Mes demandes » */
+  const fmtD = d => new Date(d + 'T12:00:00').toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' });
+  $('cgOpen').onclick = () => {
+    const t = H.localISO(new Date());
+    $('cgFrom').value = ''; $('cgTo').value = ''; $('cgFrom').min = $('cgTo').min = t; $('cgCom').value = ''; $('cgMsg').textContent = '';
+    $('cgSend').disabled = false; $('cgSend').textContent = 'Envoyer la demande'; $('cg').hidden = false;
+  };
+  $('cgFrom').onchange = () => { $('cgTo').min = $('cgFrom').value; if (!$('cgTo').value || $('cgTo').value < $('cgFrom').value) $('cgTo').value = $('cgFrom').value; };
+  $('cgClose').onclick = () => $('cg').hidden = true;
+  $('cg').onclick = e => { if (e.target === $('cg')) $('cg').hidden = true; };
+  $('cgF').onsubmit = async e => {
+    e.preventDefault();
+    const a = $('cgFrom').value, b = $('cgTo').value || a;
+    if (!a) { $('cgMsg').textContent = 'Choisis la date de début.'; return; }
+    if (b < a) { $('cgMsg').textContent = 'La date de fin doit être après la date de début.'; return; }
+    if (!RQ_URL) { $('cgMsg').textContent = 'Les demandes ne sont pas encore activées par ton responsable.'; return; }
+    const n = Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5) + 1;
+    const asked = a === b ? 'Le ' + fmtD(a) : `Du ${fmtD(a)} au ${fmtD(b)} (${n} jours)`;
+    $('cgSend').disabled = true; $('cgSend').textContent = 'Envoi…';
+    try {
+      const j = await rqCall({ action: 'submit', type: 'congé', who: await who(), name: data.name, day: a, old: '', asked, comment: $('cgCom').value.trim() });
+      reqs.push({ id: j.id, day: a, asked, type: 'congé', status: 'attente', at: new Date().toISOString() });
+      localStorage.setItem(reqKey(), JSON.stringify(reqs)); drawReqs();
+      $('cg').hidden = true; toast('Demande de congé envoyée.');
+    } catch { $('cgMsg').textContent = 'Envoi impossible. Vérifie ta connexion et réessaie.'; $('cgSend').disabled = false; $('cgSend').textContent = 'Envoyer la demande'; }
+  };
+
   function toast(t) {
     let el = $('toast'); if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
     el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 3500);
