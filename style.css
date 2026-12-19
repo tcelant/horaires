@@ -175,7 +175,7 @@ li.day{position:relative}
 .dnote:not(.has):not(.open){margin:0}
 .dnote.has .dnote-b{background:light-dark(#fff8dc,#3a3420);color:light-dark(#5b4a12,#f1e3b0);padding:5px 9px}
 .dnote.has .dnote-b .pv{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:break-word}
-.dnote.has .dnote-b .pv::before{content:"✎ ";opacity:.7}
+.dnote.has .dnote-b .pv .ni{vertical-align:-2px;margin-right:5px;opacity:.75}
 .dnote-e{display:grid;gap:6px;animation:noteIn .18s ease-out}
 .dnote-e textarea{width:100%;box-sizing:border-box;min-height:76px;resize:none;font:inherit;font-size:14px;line-height:1.4;padding:9px 10px;border-radius:10px;border:1px solid light-dark(#e3d9a8,#5a5130);background:light-dark(#fffbea,#2c2817);color:inherit}
 .dnote-e textarea:focus{outline:2px solid var(--brand,#0a7a3e);outline-offset:0}
