@@ -282,8 +282,9 @@
     if (!RQ_URL) { $('rqMsg').textContent = 'Les demandes ne sont pas encore activées par ton responsable.'; return; }
     $('rqSend').disabled = true; $('rqSend').textContent = 'Envoi…';
     try {
-      const j = await rqCall({ action: 'submit', type, who: await who(), name: data.name, day: rqDay, old: segTxt(day ? day.seg : []), asked, comment: $('rqCom').value.trim() });
-      reqs.push({ id: j.id, day: rqDay, asked, type, status: 'attente', at: new Date().toISOString() });
+      const j = await rqCall({ action: 'submit', type, who: await who(), name: data.name, day: rqDay, old: segTxt(day ? day.seg : []), asked,
+        oldMin: day ? day.seg.reduce((t, [a, b]) => t + b - a, 0) : 0, newMin: seg.reduce((t, [a, b]) => t + b - a, 0), comment: $('rqCom').value.trim() });
+      reqs.push({ id: j.id, day: rqDay, asked, type, status: j.status || 'attente', at: new Date().toISOString() });
       toast('Demande envoyée. Suis-la dans « Mes demandes ».');
       localStorage.setItem(reqKey(), JSON.stringify(reqs)); drawReqs();
       $('rq').hidden = true;

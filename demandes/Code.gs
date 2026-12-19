@@ -5,7 +5,7 @@
  * La premiere fois que l'espace gerant lit les demandes, sa cle (empreinte) est retenue : ensuite, lui seul peut les lire et les valider.
  */
 const ONGLET = 'Demandes';
-const ENTETES = ['id', 're\u00e7ue le', 'who', 'employ\u00e9', 'jour', 'pr\u00e9vu', 'demand\u00e9', 'commentaire', 'statut', 'd\u00e9cid\u00e9e le', 'type'];
+const ENTETES = ['id', 're\u00e7ue le', 'who', 'employ\u00e9', 'jour', 'pr\u00e9vu', 'demand\u00e9', 'commentaire', 'statut', 'd\u00e9cid\u00e9e le', 'type', 'motif'];
 
 function feuille_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -32,15 +32,21 @@ function doPost(e) {
       return k === b.key;
     };
     const lignes = () => s.getLastRow() > 1 ? s.getRange(2, 1, s.getLastRow() - 1, ENTETES.length).getValues() : [];
-    const vers = r => ({ id: r[0], at: String(r[1]), name: r[3], day: String(r[4]), old: r[5], asked: r[6], comment: r[7], status: r[8], decided: String(r[9]), type: r[10] || 'modification' });
+    const vers = r => ({ id: r[0], at: String(r[1]), name: r[3], day: String(r[4]), old: r[5], asked: r[6], comment: r[7], status: r[8], decided: String(r[9]), type: r[10] || 'modification', auto: r[11] === 'auto' });
 
     if (b.action === 'submit') {
       if (!b.who || !b.name || !/^\d{4}-\d{2}-\d{2}$/.test(b.day || '')) return reponse_({ ok: false, error: 'incomplet' });
       const mine = lignes().filter(r => r[2] === b.who && r[8] === 'attente');
       if (mine.length >= 20) return reponse_({ ok: false, error: 'trop' });
       const id = Utilities.getUuid();
-      s.appendRow([id, txt_(new Date().toISOString()), txt_(b.who, 80), txt_(b.name, 80), txt_(b.day, 10), txt_(b.old), txt_(b.asked), txt_(b.comment, 500), 'attente', '', b.type === 'cong\u00e9' ? 'cong\u00e9' : 'modification']);
-      return reponse_({ ok: true, id });
+      const conge = b.type === 'cong\u00e9';
+      // Regle du gerant : une modification qui ajoute moins de 30 minutes est refusee automatiquement
+      const plus = Number(b.newMin) - Number(b.oldMin);
+      const auto = !conge && isFinite(plus) && plus > 0 && plus < 30;
+      const now = txt_(new Date().toISOString());
+      s.appendRow([id, now, txt_(b.who, 80), txt_(b.name, 80), txt_(b.day, 10), txt_(b.old), txt_(b.asked), txt_(b.comment, 500),
+        auto ? 'refus\u00e9e' : 'attente', auto ? now : '', conge ? 'cong\u00e9' : 'modification', auto ? 'auto' : '']);
+      return reponse_({ ok: true, id, status: auto ? 'refus\u00e9e' : 'attente' });
     }
     if (b.action === 'mine') {
       if (!b.who) return reponse_({ ok: false });
