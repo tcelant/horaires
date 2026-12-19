@@ -120,10 +120,13 @@ button.danger[data-sure]{background:var(--red);color:#fff}
   .mlist{list-style:none;margin:0;padding:0;background:var(--card);border-radius:16px;border:1px solid var(--line)}
   .mlist li{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}
   .mlist li:last-child{border-bottom:0}
-  .mn{font-weight:600;font-size:14.5px;color:var(--ink)}
-  .ms{display:grid;gap:3px;justify-items:end;text-align:right}
-  .ms .pl{font-size:14px;white-space:nowrap}.ms .pl i{font-style:normal;color:var(--mute);font-size:12px}
-  .mrest{color:var(--mute);font-size:13.5px;margin:12px 2px}
+  .mname{font-weight:600;font-size:14.5px;color:var(--ink)}
+  .mlist li{align-items:center}
+  .ms{flex:0 0 auto;display:grid;gap:4px}
+  .mt{display:grid;grid-template-columns:7.4em 4.6em;align-items:center;gap:6px}
+  .mt .pl{font-size:14.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .mt i{font-style:normal;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mrest li{padding:8px 12px}.mrest .mname{font-weight:500;color:var(--mute)}
   .bar .brand{font-size:16px}
 }
 .rq-kind{display:inline-block;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:3px 8px;border-radius:999px;margin-right:8px;vertical-align:2px}
@@ -309,6 +312,7 @@ button.danger[data-sure]{background:var(--red);color:#fff}
   };
 
   /* ---------- Planning de la semaine ---------- */
+  const SHORT = { 'Fruits & légumes': 'F&L', 'Charcuterie': 'Charcu.', 'Boulangerie': 'Boulang.', 'Crémerie': 'Crémerie', 'Traiteur': 'Traiteur', 'Caisse': 'Caisse' };
   let mDay = null;
   document.addEventListener('click', e => { const b = e.target.closest('[data-md]'); if (b) { mDay = +b.dataset.md; draw(); } });
   function draw() {
@@ -341,9 +345,9 @@ button.danger[data-sure]{background:var(--red);color:#fff}
     const rest = ppl.filter(p => !p.days[di].seg.length && !p.days[di].codes.length);
     $('mday').innerHTML = `<div class="mchips" role="tablist">${days.map((d, i) => `<button type="button" role="tab" data-md="${i}" aria-selected="${i === di}" class="${d === today ? 'is-today' : ''}"><small>${JOURS[i]}</small><b>${+d.slice(8)}</b></button>`).join('')}</div>
       <p class="mcount">${work.length} au travail</p>
-      <ul class="mlist">${work.map(p => `<li><span class="mn">${esc(p.name)}</span><span class="ms">${p.days[di].seg.map(([a, b, r]) => `<span class="pl ${RAY[r] ? RAY[r][0] : ''}">${hm(a)}–${hm(b)}${r ? ` <i>${esc(r)}</i>` : ''}</span>`).join('')}</span></li>`).join('')}</ul>
-      ${away.length ? `<p class="mcount">Absents</p><ul class="mlist">${away.map(p => `<li><span class="mn">${esc(p.name)}</span><span class="ms"><span class="cd">${p.days[di].codes.map(c => esc(CODES[c] || c)).join(', ')}</span></span></li>`).join('')}</ul>` : ''}
-      ${rest.length ? `<p class="mrest">Repos : ${rest.map(p => esc(p.name)).join(', ')}</p>` : ''}`;
+      <ul class="mlist">${work.map(p => `<li><span class="mname">${esc(p.name)}</span><span class="ms">${p.days[di].seg.map(([a, b, r]) => `<span class="mt ${RAY[r] ? RAY[r][0] : ''}"><span class="pl ${RAY[r] ? RAY[r][0] : ''}">${hm(a)}–${hm(b)}</span><i>${r ? esc(SHORT[r] || r) : ''}</i></span>`).join('')}</span></li>`).join('')}</ul>
+      ${away.length ? `<p class="mcount">Absents</p><ul class="mlist">${away.map(p => `<li><span class="mname">${esc(p.name)}</span><span class="ms"><span class="cd">${p.days[di].codes.map(c => esc(CODES[c] || c)).join(', ')}</span></span></li>`).join('')}</ul>` : ''}
+      ${rest.length ? `<p class="mcount">Repos</p><ul class="mlist mrest">${rest.map(p => `<li><span class="mname">${esc(p.name)}</span></li>`).join('')}</ul>` : ''}`;
     const hours = ppl.reduce((t, p) => t + p.days.reduce((a, d) => a + d.min, 0), 0);
     const off = ppl.reduce((t, p) => t + p.days.filter(d => d.codes.some(c => c === 'CP' || c === 'MA')).length, 0);
     const ti = days.indexOf(today);
