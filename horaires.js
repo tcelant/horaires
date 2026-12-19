@@ -495,7 +495,6 @@
       const codes = d.codes.map(k => CODES[k] || k).join(', ');
       if (codes) { x.font = F(700, 34); x.fillStyle = '#b8560f'; x.fillText(codes, X, ly); ly += LINE; }
       if (!d.seg.length && !codes) { x.font = F(600, 36); x.fillStyle = '#9aa5ae'; x.fillText('Repos', X, y + 62); }
-      if (d.min) { x.font = F(600, 30); x.fillStyle = '#6b7a72'; x.textAlign = 'right'; x.fillText(dur(d.min), W - PAD, y + 62); x.textAlign = 'left'; }
       y += h;
       x.fillStyle = '#e3e9e5'; x.fillRect(PAD, y - 2, W - 2 * PAD, 2);
     });
