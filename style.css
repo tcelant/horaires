@@ -155,3 +155,8 @@ label{display:block;font-weight:600;margin:0 0 6px}
 .seg{flex-wrap:nowrap;justify-content:space-between}
 .seg .ray{font-size:11px;padding:2px 8px}
 .t{font-size:17px}
+
+/* Groupe de plages au même rayon : une seule bulle, plus grande */
+.seg .ts{display:flex;flex-direction:column;gap:2px}
+.seg.multi{align-items:center}
+.seg.multi .ray{font-size:13px;padding:5px 12px}

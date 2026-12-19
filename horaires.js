@@ -343,9 +343,16 @@
       const isToday = d.d === today, past = d.d < today;
       const codes = d.codes.map(c => `<span class="code">${esc(CODES[c] || c)}</span>`).join('');
       /* Chaque plage porte son propre rayon : une journée à moitié en couleur se lit d'un coup d'œil */
-      const segs = d.seg.map(([a, b, r]) => {
+      /* Plages consécutives au même rayon : une seule bulle pour le groupe */
+      const groups = [];
+      for (const [a, b, r] of d.seg) {
+        const g = groups[groups.length - 1];
+        if (g && g.r === r) g.t.push([a, b]); else groups.push({ r, t: [[a, b]] });
+      }
+      const segs = groups.map(({ r, t }) => {
         const k = RAY_CLASS[r] || 'poly';
-        return `<div class="seg s-${k}"><span class="t">${hm(a)} – ${hm(b)}</span>${r ? `<span class="ray ${k}">${esc(r)}</span>` : ''}</div>`;
+        const times = t.map(([a, b]) => `<span class="t">${hm(a)} – ${hm(b)}</span>`).join('');
+        return `<div class="seg s-${k}${t.length > 1 ? ' multi' : ''}"><span class="ts">${times}</span>${r ? `<span class="ray ${k}">${esc(r)}</span>` : ''}</div>`;
       }).join('');
       const body = segs || codes ? segs + (codes ? `<div class="codes">${codes}</div>` : '') : '<div class="off">Repos</div>';
       return `<li class="day${isToday ? ' today' : ''}${past ? ' past' : ''}${!d.seg.length ? ' free' : ''}" data-d="${d.d}">
