@@ -1,0 +1,22 @@
+name: Diagnostic notifications
+on:
+  workflow_dispatch:
+    inputs:
+      notif:
+        description: "Id de la notification OneSignal"
+        required: true
+permissions:
+  contents: read
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Statistiques de la notification
+        env:
+          API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+          NOTIF: ${{ inputs.notif }}
+        run: |
+          APP_ID=$(grep -o "onesignalAppId: '[^']*'" config.js | cut -d"'" -f2)
+          curl -s "https://api.onesignal.com/notifications/$NOTIF?app_id=$APP_ID" -H "Authorization: Key $API_KEY" \
+            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const n=JSON.parse(s);const o={};for(const k of ["successful","failed","errored","converted","remaining","received","platform_delivery_stats","completed_at","filters"])o[k]=n[k];console.log(JSON.stringify(o,null,1))})'
