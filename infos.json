@@ -42,32 +42,39 @@
     "periode": "du 17 décembre au 3 janvier",
     "items": [
       {
-        "nom": "Champagne Piper-Heidsieck Brut, Moët & Chandon Impérial Brut, Laurent-Perrier",
-        "prix": "en promotion"
+        "nom": "Champagne Piper-Heidsieck Brut",
+        "format": "",
+        "promo": "en promotion"
       },
       {
-        "nom": "Pâtes De Cecco (500 g), 2e à",
-        "prix": "-50 %"
+        "nom": "Champagne Moët & Chandon Impérial Brut",
+        "format": "",
+        "promo": "en promotion"
       },
       {
-        "nom": "Karmeliet Tripel (8 x 33 cl), 2e à",
-        "prix": "-50 %"
+        "nom": "Pâtes De Cecco",
+        "format": "500 g",
+        "promo": "2e à -50 %"
       },
       {
-        "nom": "Croquettes Deli Melo, 2e à",
-        "prix": "-50 %"
+        "nom": "Karmeliet Tripel",
+        "format": "8 x 33 cl",
+        "promo": "2e à -50 %"
       },
       {
-        "nom": "Verrines apéro tzatziki, houmous ou saumon (4 pièces)",
-        "prix": "4,99 €"
+        "nom": "Croquettes Deli Melo",
+        "format": "140 à 192 g",
+        "promo": "2e à -50 %"
       },
       {
-        "nom": "Maes Pils (24 x 25 cl + consigne)",
-        "prix": "8,95 €"
+        "nom": "Verrines apéro tzatziki, houmous ou saumon",
+        "format": "4 pièces",
+        "promo": "4,99 €"
       },
       {
-        "nom": "Knorr pâtes snack, risotto ou spaghettiria",
-        "prix": "2,68 €"
+        "nom": "Maes Pils",
+        "format": "24 x 25 cl + consigne",
+        "promo": "8,95 €"
       }
     ]
   },
