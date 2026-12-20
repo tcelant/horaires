@@ -5,13 +5,53 @@
  * La premiere fois que l'espace gerant lit les demandes, sa cle (empreinte) est retenue : ensuite, lui seul peut les lire et les valider.
  */
 const ONGLET = 'Demandes';
-const ENTETES = ['id', 're\u00e7ue le', 'who', 'employ\u00e9', 'jour', 'pr\u00e9vu', 'demand\u00e9', 'commentaire', 'statut', 'd\u00e9cid\u00e9e le', 'type', 'motif'];
+const ENTETES = ['id', 're\u00e7ue le', 'who', 'employ\u00e9', 'jour', 'pr\u00e9vu', 'demand\u00e9', 'commentaire', 'statut', 'd\u00e9cid\u00e9e le', 'type', 'motif', 'fin'];
+/* Calendrier des conges : une ligne par conge accepte. Tu peux aussi ajouter, corriger ou effacer des lignes a la main. */
+const ONGLET_CONGES = 'Cong\u00e9s';
+const ENTETES_CONGES = ['Employ\u00e9', 'Du', 'Au', 'Note', 'Demande (ne pas modifier)'];
 
 function feuille_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let s = ss.getSheetByName(ONGLET);
   if (!s) { s = ss.insertSheet(ONGLET); s.appendRow(ENTETES); s.setFrozenRows(1); }
+  if (s.getRange(1, ENTETES.length).getValue() !== ENTETES[ENTETES.length - 1]) s.getRange(1, ENTETES.length).setValue(ENTETES[ENTETES.length - 1]);
   return s;
+}
+function feuilleConges_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let c = ss.getSheetByName(ONGLET_CONGES);
+  if (!c) {
+    c = ss.insertSheet(ONGLET_CONGES); c.appendRow(ENTETES_CONGES); c.setFrozenRows(1);
+    c.getRange('B:C').setNumberFormat('dd/mm/yyyy'); c.setColumnWidth(1, 200); c.setColumnWidth(4, 260);
+  }
+  return c;
+}
+/* Date d'une cellule (date, 'aaaa-mm-jj' ou 'jj/mm/aaaa') -> 'aaaa-mm-jj' */
+function iso_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, 'Europe/Brussels', 'yyyy-MM-dd');
+  const t = String(v || '').replace(/^'/, '').trim();
+  let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[1] + '-' + m[2] + '-' + m[3];
+  m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+  return '';
+}
+const date_ = iso => { const p = iso.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2], 12); };
+/* Le calendrier suit les demandes de conge acceptees : ajoute celles qui manquent, retire celles qui ne sont plus acceptees */
+function syncConges_(rows) {
+  const c = feuilleConges_();
+  const n = c.getLastRow() - 1;
+  const cur = n > 0 ? c.getRange(2, 1, n, ENTETES_CONGES.length).getValues() : [];
+  const ok = {};
+  rows.forEach(r => { if (r[10] === 'cong\u00e9' && r[8] === 'accept\u00e9e') ok[r[0]] = r; });
+  for (let i = cur.length - 1; i >= 0; i--) { const id = cur[i][4]; if (id && !ok[id]) c.deleteRow(i + 2); }
+  const have = {}; cur.forEach(r => { if (r[4]) have[r[4]] = 1; });
+  Object.keys(ok).forEach(id => {
+    if (have[id]) return;
+    const r = ok[id], from = iso_(r[4]), to = iso_(r[12]) || from;
+    if (!from) return;
+    c.appendRow([String(r[3]).replace(/^'/, ''), date_(from), date_(to < from ? from : to), String(r[7] || '').replace(/^'/, ''), id]);
+  });
+  const m = c.getLastRow() - 1;
+  if (m > 1) c.getRange(2, 1, m, ENTETES_CONGES.length).sort([{ column: 2, ascending: true }, { column: 1, ascending: true }]);
 }
 function reponse_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 const txt_ = (v, n) => "'" + String(v == null ? '' : v).slice(0, n || 300); // apostrophe = texte tel quel dans la feuille
@@ -45,7 +85,8 @@ function doPost(e) {
       const auto = !conge && isFinite(plus) && plus > 0 && plus < 30;
       const now = txt_(new Date().toISOString());
       s.appendRow([id, now, txt_(b.who, 80), txt_(b.name, 80), txt_(b.day, 10), txt_(b.old), txt_(b.asked), txt_(b.comment, 500),
-        auto ? 'refus\u00e9e' : 'attente', auto ? now : '', conge ? 'cong\u00e9' : 'modification', auto ? 'auto' : '']);
+        auto ? 'refus\u00e9e' : 'attente', auto ? now : '', conge ? 'cong\u00e9' : 'modification', auto ? 'auto' : '',
+        conge && /^\d{4}-\d{2}-\d{2}$/.test(b.end || '') ? txt_(b.end, 10) : '']);
       return reponse_({ ok: true, id, status: auto ? 'refus\u00e9e' : 'attente' });
     }
     if (b.action === 'mine') {
@@ -70,7 +111,17 @@ function doPost(e) {
       const i = all.findIndex(r => r[0] === b.id);
       if (i < 0) return reponse_({ ok: false });
       s.getRange(i + 2, 9, 1, 2).setValues([[b.status, b.status === 'attente' ? '' : txt_(new Date().toISOString())]]);
+      if (all[i][10] === 'cong\u00e9') { all[i][8] = b.status; syncConges_(all); }
       return reponse_({ ok: true });
+    }
+    if (b.action === 'conges') {
+      if (!gerant()) return reponse_({ ok: false, error: 'cle' });
+      syncConges_(lignes());
+      const c = feuilleConges_(), n = c.getLastRow() - 1;
+      const items = (n > 0 ? c.getRange(2, 1, n, ENTETES_CONGES.length).getValues() : [])
+        .map(r => ({ name: String(r[0] || '').trim(), from: iso_(r[1]), to: iso_(r[2]) || iso_(r[1]), note: String(r[3] || ''), auto: !!r[4] }))
+        .filter(x => x.name && x.from);
+      return reponse_({ ok: true, items, url: SpreadsheetApp.getActiveSpreadsheet().getUrl() + '#gid=' + c.getSheetId() });
     }
     return reponse_({ ok: false, error: 'action' });
   } catch (err) {
