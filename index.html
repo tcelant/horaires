@@ -639,10 +639,17 @@
       if (Notification.permission === 'denied') pushMsg('Les notifications sont bloquées : autorise-les dans les réglages du téléphone, pour cette appli.');
       const base = location.pathname.replace(/[^/]*$/, '');
       window.OneSignalDeferred = window.OneSignalDeferred || [];
-      const sdk = document.createElement('script');
-      sdk.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; sdk.defer = true;
-      sdk.onerror = () => { osErr = 'le service de notifications ne répond pas'; };
-      document.head.append(sdk);
+      /* Charge le service de notifications ; en cas d'échec (réseau, bloqueur de pub), on réessaie */
+      let loading = null;
+      const loadSdk = () => loading || (loading = new Promise(res => {
+        const sdk = document.createElement('script');
+        sdk.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js?t=' + Date.now(); sdk.async = true;
+        sdk.onload = () => { osErr = null; res(true); };
+        sdk.onerror = () => { sdk.remove(); loading = null; osErr = 'le service de notifications ne répond pas'; res(false); };
+        document.head.append(sdk);
+      }));
+      const waitOs = async ms => { for (let t = 0; t < ms && !os; t += 200) await new Promise(r => setTimeout(r, 200)); return os; };
+      loadSdk().then(ok => { if (!ok) setTimeout(loadSdk, 4000); });
       OneSignalDeferred.push(async OneSignal => {
         try {
           await OneSignal.init({
@@ -665,7 +672,7 @@
         } catch (e) { osErr = (e && e.message) || String(e); console.warn('OneSignal', e); }
       });
       $('reSub').onclick = async () => {
-        if (!os) { $('pushState').textContent = 'Notifications : ' + (osErr || 'chargement…'); return; }
+        if (!os) { $('pushState').textContent = 'Connexion…'; if (await loadSdk()) await waitOs(8000); if (!os) { $('pushState').textContent = 'Notifications : service injoignable (connexion ou bloqueur de pubs)'; return; } }
         $('pushState').textContent = 'Réinscription…';
         try {
           await os.User.PushSubscription.optOut();
@@ -676,7 +683,11 @@
       };
       document.addEventListener('click', async e => {
         if (!e.target.closest('[data-push-btn]')) return;
-        if (!os) { pushMsg(osErr ? 'Activation impossible pour le moment (' + osErr + ').' : 'Un instant, chargement… réessaie dans quelques secondes.'); return; }
+        if (!os) {
+          pushMsg('Connexion au service de notifications…');
+          if (await loadSdk()) await waitOs(8000);
+          if (!os) { pushMsg('Le service de notifications est injoignable depuis ce téléphone. Vérifie ta connexion, et si tu utilises un bloqueur de pubs (ou un « DNS privé » comme AdGuard), autorise onesignal.com, puis réessaie.'); return; }
+        }
         try {
           if (!os.Notifications.permission) await os.Notifications.requestPermission();
           if (os.Notifications.permission) { await os.User.PushSubscription.optIn(); pushMsg('C’est activé : tu seras prévenu à chaque nouvel horaire.'); }
