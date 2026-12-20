@@ -1,6 +1,6 @@
 {
-  "name": "Mon horaire",
-  "short_name": "Horaire",
+  "name": "Spar Neufchâteau",
+  "short_name": "Spar Neufchâteau",
   "description": "Ton horaire de travail et ton solde d'heures.",
   "start_url": "./index.html",
   "scope": "./",
