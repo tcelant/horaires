@@ -146,7 +146,7 @@ button.danger[data-sure]{background:var(--red);color:#fff}
 .rq-kind.md{background:light-dark(#e6eefb,#1a2740);color:light-dark(#2f63c4,#9dbcf2)}
 .rq-kind.cg{background:light-dark(#fdf0dc,#3b2c12);color:light-dark(#a35d00,#f3c47e)}
 @media(max-width:700px){
-  .seg-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:auto;position:fixed;left:0;right:0;bottom:0;z-index:25;max-width:none;border-radius:20px 20px 0 0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px #00000014,0 0 0 1px var(--line)}
+  .seg-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:auto;position:fixed;left:0;right:0;bottom:0;z-index:25;max-width:none;border-radius:20px 20px 0 0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px #00000014,0 0 0 1px var(--line)}
   .seg-tabs button{flex-direction:column;gap:3px;min-height:56px;padding:4px 0;font-size:11px;font-weight:600}
   .seg-tabs button[aria-selected=true] .ti{transform:translateY(-1px)}
   .seg-tabs .badge{position:absolute;top:2px;right:calc(50% - 22px);margin:0}
@@ -164,7 +164,7 @@ button.danger[data-sure]{background:var(--red);color:#fff}
   <span class="brand"><span class="mark" aria-hidden="true"><i></i></span>Espace gérant</span>
   <span class="upl"><button class="small" id="inst" type="button" hidden>Installer</button>
     <span class="me" id="me"><button class="avatar" id="av" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Mon compte">G</button>
-      <span class="menu" id="menu" hidden><button id="toEmp" type="button">Mon horaire</button><button id="lock" type="button" hidden>Se déconnecter</button></span></span></span>
+      <span class="menu" id="menu" hidden><button id="toSet" type="button" hidden>Réglages</button><button id="toEmp" type="button">Mon horaire</button><button id="lock" type="button" hidden>Se déconnecter</button></span></span></span>
 </div></header>
 <main>
   <!-- 1. Clé -->
@@ -188,7 +188,6 @@ button.danger[data-sure]{background:var(--red);color:#fff}
         <button role="tab" aria-selected="false" data-tab="req" type="button"><svg class="ti" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13.5V6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7"/><path d="M4 13.5h4.5l1.5 2.5h4l1.5-2.5H20V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg><span class="tl">Demandes</span><span class="badge" id="rqBadge" hidden></span></button>
         <button role="tab" aria-selected="false" data-tab="rap" type="button"><svg class="ti" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><rect x="5.5" y="11" width="3" height="6.5" rx="1"/><rect x="10.5" y="6" width="3" height="11.5" rx="1"/><rect x="15.5" y="9" width="3" height="8.5" rx="1"/></svg><span class="tl">Rapport</span></button>
         <button role="tab" aria-selected="false" data-tab="codes" type="button"><svg class="ti" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20M17 12v3M20 12v2.5"/></svg><span class="tl">Codes</span></button>
-        <button role="tab" aria-selected="false" data-tab="set" type="button"><svg class="ti" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span class="tl">Réglages</span></button>
       </div>
       <button class="alt" id="openImport" type="button">Importer un horaire</button>
     </div>
@@ -305,7 +304,14 @@ button.danger[data-sure]{background:var(--red);color:#fff}
   $('av').onclick = e => { e.stopPropagation(); const m = $('menu'); m.hidden = !m.hidden; $('av').setAttribute('aria-expanded', !m.hidden); };
   document.addEventListener('click', () => { $('menu').hidden = true; $('av').setAttribute('aria-expanded', 'false'); });
   $('toEmp').onclick = () => { location.href = 'index.html'; };
-  $('lock').onclick = () => { $('app').hidden = true; $('gate').hidden = false; $('lock').hidden = true; $('menu').hidden = true; $('key').value = ''; secret = ''; try { localStorage.removeItem('h-secret'); } catch {} };
+  /* Réglages : dans le menu du rond, plus dans la barre d'onglets */
+  $('toSet').onclick = () => {
+    $('menu').hidden = true;
+    document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', 'false'));
+    document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== 'set');
+    fillSettings(); scrollTo({ top: 0 });
+  };
+  $('lock').onclick = () => { $('app').hidden = true; $('gate').hidden = false; $('lock').hidden = true; $('toSet').hidden = true; $('menu').hidden = true; $('key').value = ''; secret = ''; try { localStorage.removeItem('h-secret'); } catch {} };
 
   async function enter(k) {
     if (!k) { $('gateMsg').textContent = 'Tape ta clé.'; return; }
@@ -314,7 +320,7 @@ button.danger[data-sure]{background:var(--red);color:#fff}
     await loadData();
     loadReqs();
     $('enter').disabled = false; $('enter').textContent = 'Entrer';
-    $('gate').hidden = true; $('app').hidden = false; $('lock').hidden = false;
+    $('gate').hidden = true; $('app').hidden = false; $('lock').hidden = false; $('toSet').hidden = false;
     draw();
     if (!weeks.length) openImport();
   }
