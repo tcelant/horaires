@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=20261220035828">
+<link rel="stylesheet" href="style.css?v=20261220040451">
 <style id="fl-css">
 #flBox .fl-pg{display:block;width:100%;height:auto;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);margin:0 0 12px}
 #flBox .fl-act{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
@@ -141,8 +141,8 @@
     <button type="button" class="alt" id="cgClose">Fermer</button>
   </form>
 </div>
-<script src="config.js?v=20261220035828"></script>
-<script src="horaires.js?v=20261220035828"></script>
+<script src="config.js?v=20261220040451"></script>
+<script src="horaires.js?v=20261220040451"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -329,7 +329,6 @@
       <section class="inf-c"><h2><span class="inf-i">🥕</span>De saison</h2>
         ${s.legumes && s.legumes.length ? `<p class="inf-l">Légumes</p>${chips(s.legumes)}` : ''}
         ${s.fruits && s.fruits.length ? `<p class="inf-l">Fruits</p>${chips(s.fruits)}` : ''}</section>
-      ${d.finSaison && d.finSaison.length ? `<section class="inf-c"><h2><span class="inf-i">🍂</span>Fin de saison</h2><p class="inf-s">Viennent de sortir de la saison :</p>${chips(d.finSaison)}</section>` : ''}
       <section class="inf-c"><h2><span class="inf-i">🏷️</span>${H.esc(f.titre || 'Folder Spar')}</h2>${f.periode ? `<p class="inf-s">${H.esc(f.periode)}</p>` : ''}
         ${f.items && f.items.length ? `<ul class="inf-promo">${f.items.map(promoHTML).join('')}</ul>` : '<p class="inf-s">Les plus grosses promos du folder arrivent bientôt ici.</p>'}</section>
       ${d.meteo && d.meteo.length ? `<section class="inf-c"><h2><span class="inf-i">🌦️</span>Météo à retenir</h2><ul class="inf-m">${d.meteo.map(m => `<li>${H.esc(m)}</li>`).join('')}</ul></section>` : ''}`;
