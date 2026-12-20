@@ -52,7 +52,7 @@ function syncConges_(rows) {
   });
   if (c.getRange(1, 6).getValue() !== ENTETES_CONGES[5]) c.getRange(1, 6).setValue(ENTETES_CONGES[5]);
   const m = c.getLastRow() - 1;
-  if (m < 1) return;
+  if (m < 1) { calendrier_(); return; }
   c.getRange(2, 1, m, ENTETES_CONGES.length).sort([{ column: 2, ascending: true }, { column: 1, ascending: true }]);
   /* Range la feuille par semaine : numero de semaine en colonne F, et une couleur de fond qui alterne a chaque semaine */
   const du = c.getRange(2, 2, m, 1).getValues();
@@ -68,7 +68,73 @@ function syncConges_(rows) {
   });
   c.getRange(2, 6, m, 1).setValues(lab);
   c.getRange(2, 1, m, 6).setBackgrounds(bg);
+  calendrier_();
 }
+/* ---------- Onglet "Calendrier" : vue lisible, une ligne par semaine, une colonne par jour ----------
+   Il est refait automatiquement : ne pas le modifier a la main (modifier l'onglet "Conges"). */
+const ONGLET_CAL = 'Calendrier';
+function calendrier_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const c = feuilleConges_(), n = c.getLastRow() - 1;
+  const items = (n > 0 ? c.getRange(2, 1, n, 4).getValues() : [])
+    .map(r => ({ name: String(r[0] || '').trim(), from: iso_(r[1]), to: iso_(r[2]) || iso_(r[1]) }))
+    .filter(x => x.name && x.from);
+  let k = ss.getSheetByName(ONGLET_CAL);
+  if (!k) { k = ss.insertSheet(ONGLET_CAL, 0); }
+  k.clear(); k.clearFormats();
+  const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+  const tz = 'Europe/Brussels', f = (d, p) => Utilities.formatDate(d, tz, p);
+  const auj = date_(f(new Date(), 'yyyy-MM-dd'));
+  const lun0 = new Date(auj); lun0.setDate(auj.getDate() - (auj.getDay() + 6) % 7 - 14);
+  let fin = new Date(lun0); fin.setDate(fin.getDate() + 7 * 28);
+  items.forEach(x => { const t = date_(x.to); if (t > fin) fin = t; });
+  const semaines = [];
+  for (let l = new Date(lun0); l <= fin; l.setDate(l.getDate() + 7)) semaines.push(new Date(l));
+
+  k.getRange(1, 1, 1, 8).merge().setValue('Calendrier des cong\u00e9s  \u2022  mis \u00e0 jour le ' + f(new Date(), 'dd/MM/yyyy HH:mm') + '  \u2022  pour modifier, utilise l\u2019onglet \u00ab Cong\u00e9s \u00bb')
+    .setFontSize(10).setFontColor('#5f6b66').setFontStyle('italic');
+  k.getRange(2, 1, 1, 8).setValues([['Semaine'].concat(JOURS)])
+    .setFontWeight('bold').setFontColor('#ffffff').setBackground('#0a7a3e').setHorizontalAlignment('center').setVerticalAlignment('middle');
+  k.setRowHeight(2, 30);
+  const rich = [], bg = [];
+  const gris = SpreadsheetApp.newTextStyle().setForegroundColor('#8a9590').setFontSize(9).build();
+  const nom = SpreadsheetApp.newTextStyle().setForegroundColor('#1b2420').setBold(true).setFontSize(10).build();
+  const sem = SpreadsheetApp.newTextStyle().setForegroundColor('#0a5c2f').setBold(true).setFontSize(11).build();
+  const semG = SpreadsheetApp.newTextStyle().setForegroundColor('#8a9590').setFontSize(9).build();
+  semaines.forEach((l, i) => {
+    const dim = new Date(l); dim.setDate(l.getDate() + 6);
+    const lab = semaine_(f(l, 'yyyy-MM-dd')).replace(/ \(.*$/, '').replace('Semaine ', 'S'), dates = f(l, 'dd/MM') + ' \u2013 ' + f(dim, 'dd/MM');
+    const t0 = lab + '\n' + dates;
+    const row = [SpreadsheetApp.newRichTextValue().setText(t0).setTextStyle(0, lab.length, sem).setTextStyle(lab.length + 1, t0.length, semG).build()];
+    const cur = l <= auj && auj <= dim;
+    const rb = [cur ? '#cdebd8' : (i % 2 ? '#f3f6f4' : '#ffffff')];
+    for (let j = 0; j < 7; j++) {
+      const d = new Date(l); d.setDate(l.getDate() + j);
+      const iso = f(d, 'yyyy-MM-dd');
+      const qui = items.filter(x => x.from <= iso && iso <= x.to).map(x => x.name);
+      const head = f(d, 'd') + (d.getDate() === 1 || j === 0 && i === 0 ? ' ' + ['janv.', 'f\u00e9vr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'ao\u00fbt', 'sept.', 'oct.', 'nov.', 'd\u00e9c.'][d.getMonth()] : '');
+      const txt = qui.length ? head + '\n' + qui.join('\n') : head;
+      let rt = SpreadsheetApp.newRichTextValue().setText(txt).setTextStyle(0, head.length, gris);
+      if (qui.length) rt = rt.setTextStyle(head.length + 1, txt.length, nom);
+      row.push(rt.build());
+      const today = iso === f(auj, 'yyyy-MM-dd');
+      rb.push(qui.length ? '#ffe3c2' : today ? '#cdebd8' : j > 4 ? '#eceff0' : (cur ? '#eef8f1' : (i % 2 ? '#f9fbfa' : '#ffffff')));
+    }
+    rich.push(row); bg.push(rb);
+  });
+  const r = k.getRange(3, 1, semaines.length, 8);
+  r.setRichTextValues(rich).setBackgrounds(bg).setVerticalAlignment('top').setWrap(true)
+    .setBorder(true, true, true, true, true, true, '#d5ddd9', SpreadsheetApp.BorderStyle.SOLID);
+  k.getRange(3, 1, semaines.length, 1).setVerticalAlignment('middle').setHorizontalAlignment('center');
+  k.setColumnWidth(1, 96); for (let j = 2; j <= 8; j++) k.setColumnWidth(j, j > 6 ? 110 : 140);
+  for (let i = 0; i < semaines.length; i++) k.setRowHeight(3 + i, 54);
+  k.setFrozenRows(2); k.setFrozenColumns(1); k.setHiddenGridlines(true);
+}
+/* Quand tu modifies l'onglet "Conges" a la main, le calendrier se refait tout seul */
+function onEdit(e) {
+  try { if (e && e.range && e.range.getSheet().getName() === ONGLET_CONGES) calendrier_(); } catch (err) {}
+}
+
 /* 'Semaine 53 (28/12 - 03/01)' : semaine ISO, du lundi au dimanche */
 function semaine_(iso) {
   const d = date_(iso), lun = new Date(d); lun.setDate(d.getDate() - (d.getDay() + 6) % 7);
