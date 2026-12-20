@@ -503,7 +503,44 @@
     return new Promise(r => c.toBlob(r, 'image/png'));
   }
 
-  const api = { weekImage, openAdmin, mailHTML, nextShift, nextHTML, weekText, groupPeople, balanceHTML, sdur, readWorkbook, buildFile, openFile, personCode, normCode, showCode, normName, weekHTML, pickWeek, weekRange, esc, dur, localISO };
+  /* ---------- Document réservé à quelques personnes (Info F&L) ----------
+     Le document est chiffré avec une clé aléatoire ; cette clé est rangée une fois
+     pour chaque personne autorisée, sous son code. Les autres ne peuvent ni l'ouvrir
+     ni savoir qui y a accès. */
+  async function sealDoc(secret, names, bytes, meta) {
+    const salt = g.crypto.getRandomValues(new Uint8Array(16)), iter = 120000;
+    const raw = g.crypto.getRandomValues(new Uint8Array(32));
+    const ck = await cr().importKey('raw', raw, 'AES-GCM', false, ['encrypt']);
+    const iv = g.crypto.getRandomValues(new Uint8Array(12));
+    const body = te.encode(JSON.stringify({ ...meta, data: b64chunks(bytes) }));
+    const ct = new Uint8Array(await cr().encrypt({ name: 'AES-GCM', iv }, ck, body));
+    const keys = {};
+    for (const n of names) {
+      const code = await personCode(secret, n);
+      const k = await keyFor(code, salt, iter, 'encrypt');
+      const kiv = g.crypto.getRandomValues(new Uint8Array(12));
+      keys[await idFor(code, salt)] = { iv: b64(kiv), ct: b64(new Uint8Array(await cr().encrypt({ name: 'AES-GCM', iv: kiv }, k, raw))) };
+    }
+    return { v: 1, updated: new Date().toISOString(), salt: b64(salt), iter, iv: b64(iv), ct: b64chunks(ct), keys };
+  }
+  const b64chunks = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode(...u8.subarray(i, i + 8192)); return btoa(s); };
+  async function canOpenDoc(file, rawCode) {
+    const code = normCode(rawCode);
+    return !!(file && file.keys && file.keys[await idFor(code, unb64(file.salt))]);
+  }
+  async function openDoc(file, rawCode) {
+    const code = normCode(rawCode), salt = unb64(file.salt);
+    const e = file.keys[await idFor(code, salt)];
+    if (!e) return null;
+    const k = await keyFor(code, salt, file.iter, 'decrypt');
+    const raw = new Uint8Array(await cr().decrypt({ name: 'AES-GCM', iv: unb64(e.iv) }, k, unb64(e.ct)));
+    const ck = await cr().importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    const pt = await cr().decrypt({ name: 'AES-GCM', iv: unb64(file.iv) }, ck, unb64(file.ct));
+    const d = JSON.parse(new TextDecoder().decode(pt));
+    return { ...d, bytes: unb64(d.data), data: undefined };
+  }
+
+  const api = { sealDoc, canOpenDoc, openDoc, weekImage, openAdmin, mailHTML, nextShift, nextHTML, weekText, groupPeople, balanceHTML, sdur, readWorkbook, buildFile, openFile, personCode, normCode, showCode, normName, weekHTML, pickWeek, weekRange, esc, dur, localISO };
   g.Horaires = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

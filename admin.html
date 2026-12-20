@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Gérant">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=20261220032906">
+<link rel="stylesheet" href="style.css?v=20261220033529">
 <style>
 main{max-width:1240px}
 .bar .in{max-width:1240px}
@@ -30,6 +30,8 @@ main{max-width:1240px}
 .linkish{background:none;color:var(--brand-ink);min-height:36px;padding:0;font-weight:600;font-size:14px;justify-self:start}
 
 /* Onglets */
+.impb{display:flex;gap:8px;flex:1 1 320px;max-width:460px}.impb button{flex:1;padding-left:10px;padding-right:10px}
+.fl-cur{background:var(--card);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px}
 .top2{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 14px}
 /* Onglets : barre à icônes (en haut sur ordinateur, en bas de l'écran sur téléphone) */
 .seg-tabs{display:flex;width:fit-content;max-width:100%;background:var(--card);border-radius:18px;padding:6px;gap:4px;box-shadow:0 1px 2px #0000000d,0 0 0 1px var(--line)}
@@ -189,7 +191,7 @@ button.danger[data-sure]{background:var(--red);color:#fff}
         <button role="tab" aria-selected="false" data-tab="rap" type="button"><svg class="ti" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><rect x="5.5" y="11" width="3" height="6.5" rx="1"/><rect x="10.5" y="6" width="3" height="11.5" rx="1"/><rect x="15.5" y="9" width="3" height="8.5" rx="1"/></svg><span class="tl">Rapport</span></button>
         <button role="tab" aria-selected="false" data-tab="codes" type="button"><svg class="ti" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20M17 12v3M20 12v2.5"/></svg><span class="tl">Codes</span></button>
       </div>
-      <button class="alt" id="openImport" type="button">Importer un horaire</button>
+      <div class="impb"><button class="alt" id="openImport" type="button">Importer un horaire</button><button class="alt" id="openFL" type="button">Importer l’info F&amp;L</button></div>
     </div>
 
     <div data-pane="plan">
@@ -273,8 +275,24 @@ button.danger[data-sure]{background:var(--red);color:#fff}
   </div>
 </div>
 
-<script src="config.js?v=20261220032906"></script>
-<script src="horaires.js?v=20261220032906"></script>
+<div class="sheet" id="fl" hidden role="dialog" aria-modal="true" aria-labelledby="flT">
+  <div class="panel">
+    <header><h2 id="flT">Importer l’info F&amp;L</h2><button class="alt small" id="closeFL" type="button">Fermer</button></header>
+    <p class="fl-cur" id="flCur">Recherche de l’info en ligne…</p>
+    <label class="drop" id="flDrop">
+      <input id="flFile" type="file" accept=".pdf,image/*,.xlsx,.xls,.xlsm,.docx,.doc,.pptx,.txt,.csv">
+      <strong id="flDropT">Choisir le document</strong>
+      <span class="note">PDF, photo, Excel… Il remplace l’info précédente.</span>
+    </label>
+    <p class="note" style="margin:14px 0 6px">Qui peut le voir dans l’appli :</p>
+    <div class="wlist" id="flWho"></div>
+    <button id="flPub" type="button" style="width:100%;margin-top:14px" disabled>Publier l’info F&amp;L</button>
+    <p class="msg" id="flMsg" role="status"></p>
+  </div>
+</div>
+
+<script src="config.js?v=20261220033529"></script>
+<script src="horaires.js?v=20261220033529"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -557,6 +575,67 @@ button.danger[data-sure]{background:var(--red);color:#fff}
   }
 
   /* Chiffre et envoie horaires.json sur GitHub */
+  /* Écrit un fichier du dépôt GitHub (contenu texte) */
+  async function putRepo(path, text, message) {
+    const repo = ls.get('h-repo'), token = ls.get('h-token');
+    if (!repo || !token) throw new Error('Renseigne d’abord le dépôt et le jeton GitHub (menu en haut à droite, Réglages).');
+    const url = `https://api.github.com/repos/${repo}/contents/${path}`;
+    const h = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' };
+    const cur0 = await fetch(url, { headers: h, cache: 'no-store' });
+    const sha = cur0.ok ? (await cur0.json()).sha : undefined;
+    const bytes = new TextEncoder().encode(text);
+    let bin = ''; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    const r = await fetch(url, { method: 'PUT', headers: h, body: JSON.stringify({ message, content: btoa(bin), sha }) });
+    if (!r.ok) throw new Error(r.status === 401 || r.status === 403 || r.status === 404 ? 'GitHub a refusé l’envoi : vérifie le dépôt et le jeton (Réglages).' : 'Erreur GitHub ' + r.status + '.');
+  }
+
+  /* ---------- Info F&L : document réservé à quelques personnes ---------- */
+  const FL_DEFAULT = ['CELANT Thomas', 'BECHET Fanny', 'LECLERCQ Thomas'];
+  let flFile = null;
+  const flAllowed = () => { try { const v = JSON.parse(ls.get('h-fl-names') || 'null'); return new Set((v || FL_DEFAULT).map(H.normName)); } catch { return new Set(FL_DEFAULT.map(H.normName)); } };
+  function drawFLWho() {
+    const ok = flAllowed();
+    const ps = weeks.length ? [...H.groupPeople(weeks, weeks).values()].map(p => p.name).sort((a, b) => a.localeCompare(b)) : FL_DEFAULT;
+    $('flWho').innerHTML = ps.map(n => `<label><input type="checkbox" value="${esc(n)}"${ok.has(H.normName(n)) ? ' checked' : ''}> ${esc(n)}</label>`).join('');
+  }
+  async function flStatus() {
+    try {
+      const r = await fetch('fl.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) throw 0;
+      const f = await r.json();
+      const d = new Date(f.updated);
+      $('flCur').textContent = 'Info en ligne : publiée le ' + d.toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' }) + ' à ' + d.toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' }) + ', visible par ' + Object.keys(f.keys).length + ' personne(s).';
+    } catch { $('flCur').textContent = 'Aucune info F&L en ligne pour l’instant.'; }
+  }
+  $('openFL').onclick = () => { $('fl').hidden = false; drawFLWho(); flStatus(); };
+  $('closeFL').onclick = () => $('fl').hidden = true;
+  $('fl').onclick = e => { if (e.target === $('fl')) $('fl').hidden = true; };
+  const flPick = f => {
+    $('flMsg').textContent = '';
+    if (f.size > 20 * 1024 * 1024) { flFile = null; $('flPub').disabled = true; $('flMsg').innerHTML = '<span class="err">Fichier trop lourd (20 Mo maximum).</span>'; return; }
+    flFile = f; $('flDropT').textContent = f.name; $('flPub').disabled = false;
+  };
+  $('flFile').addEventListener('change', e => { if (e.target.files[0]) flPick(e.target.files[0]); });
+  ['dragenter', 'dragover'].forEach(t => $('flDrop').addEventListener(t, e => { e.preventDefault(); $('flDrop').classList.add('on'); }));
+  ['dragleave', 'drop'].forEach(t => $('flDrop').addEventListener(t, () => $('flDrop').classList.remove('on')));
+  $('flDrop').addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files[0]) flPick(e.dataTransfer.files[0]); });
+  $('flPub').onclick = async () => {
+    const names = [...$('flWho').querySelectorAll('input:checked')].map(i => i.value).filter(n => !revoked.has(H.normName(n)));
+    if (!flFile) return;
+    if (!names.length) { $('flMsg').innerHTML = '<span class="err">Coche au moins une personne.</span>'; return; }
+    const b = $('flPub'); b.disabled = true;
+    try {
+      $('flMsg').textContent = 'Chiffrement du document…';
+      const file = await H.sealDoc(secret, names, new Uint8Array(await flFile.arrayBuffer()), { name: flFile.name, type: flFile.type || '', at: new Date().toISOString() });
+      $('flMsg').textContent = 'Envoi en ligne…';
+      await putRepo('fl.json', JSON.stringify(file), 'Info F&L : ' + flFile.name);
+      ls.set('h-fl-names', JSON.stringify(names));
+      $('flMsg').innerHTML = `<span class="ok">Info F&amp;L publiée pour ${names.length} personne(s).</span> Elle apparaît dans leur appli d’ici une minute.`;
+      flFile = null; $('flDropT').textContent = 'Choisir le document'; $('flFile').value = '';
+      setTimeout(flStatus, 1500);
+    } catch (e) { $('flMsg').innerHTML = '<span class="err">' + esc(e.message || 'Échec de la publication.') + '</span>'; b.disabled = false; }
+  };
+
   async function pushFile(chosen, all, rev, message, say) {
     const repo = ls.get('h-repo'), token = ls.get('h-token');
     say('Chiffrement des horaires…');
