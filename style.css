@@ -105,13 +105,13 @@ label{display:block;font-weight:600;margin:0 0 6px}
 .wk-sum strong{font-size:15px}
 .days{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .day{background:var(--card);border-radius:18px;padding:14px 16px;display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 14px;align-items:center;box-shadow:0 1px 2px #0000000d}
-/* Jours passés nettement estompés : gris, aplatis, compacts. Les jours à venir restent en pleine couleur */
-.day.past{opacity:.42;filter:grayscale(1);background:transparent;box-shadow:none;border:1px dashed var(--line);padding-top:8px;padding-bottom:8px}
-.day.past .dh{transform:scale(.85);transform-origin:center}
-.day.past .seg .t{font-size:.88em}
-.day.past .dm{display:none}
-.day.past .db::before{content:"Passé";display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-bottom:2px}
-.day.today{opacity:1;filter:none}
+/* Jours passés nettement estompés ; un trait rouge barre la date */
+.day.past{background:transparent;box-shadow:none;border:1px dashed var(--line)}
+.day.past .db>*:not(.dnote){opacity:.42;filter:grayscale(1)}
+.day.past .dh{position:relative;transform:scale(.85);transform-origin:center;color:light-dark(#9aa3a0,#66706c);background:transparent}
+.day.past .dh::after{content:"";position:absolute;left:4px;right:4px;top:50%;height:2.5px;border-radius:2px;background:var(--red);transform:rotate(-28deg)}
+
+
 .day.today{box-shadow:0 0 0 2px var(--brand-ink),var(--shadow);opacity:1}
 .dh{display:flex;flex-direction:column;align-items:center;text-align:center;border-radius:14px;background:var(--panel);padding:6px 0}
 .day.today .dh{background:var(--brand);color:#fff}
@@ -263,4 +263,3 @@ li.day{position:relative}
 /* Boutons des bulles de demande : plus d'espace entre Envoyer et Fermer */
 .rq #rqSend,.rq #cgSend{margin-bottom:22px}
 .rq button.alt{margin-top:0}
-.day.past .rq-b{filter:none}
