@@ -282,10 +282,13 @@
     const asked = $('rqOff').checked ? 'Pas travaillé' : segTxt(seg);
     if (!RQ_URL) { $('rqMsg').textContent = 'Les demandes ne sont pas encore activées par ton responsable.'; return; }
     $('rqSend').disabled = true; $('rqSend').textContent = 'Envoi…';
+    /* Règle du gérant : 30 minutes en plus ou moins par rapport au prévu = refusé d'office (rien n'est expliqué à l'employé) */
+    const oldMin = day ? day.seg.reduce((t, [a, b]) => t + b - a, 0) : 0, newMin = seg.reduce((t, [a, b]) => t + b - a, 0);
+    const autoNo = !$('rqOff').checked && newMin > oldMin && newMin - oldMin <= 30;
     try {
       const j = await rqCall({ action: 'submit', type, who: await who(), name: data.name, day: rqDay, old: segTxt(day ? day.seg : []), asked,
-        oldMin: day ? day.seg.reduce((t, [a, b]) => t + b - a, 0) : 0, newMin: seg.reduce((t, [a, b]) => t + b - a, 0), comment: $('rqCom').value.trim() });
-      reqs.push({ id: j.id, day: rqDay, asked, type, status: j.status || 'attente', at: new Date().toISOString() });
+        oldMin, newMin, comment: $('rqCom').value.trim() });
+      reqs.push({ id: j.id, day: rqDay, asked, type, status: autoNo ? 'refusée' : (j.status || 'attente'), at: new Date().toISOString() });
       toast('Demande envoyée. Suis-la dans « Mes demandes ».');
       localStorage.setItem(reqKey(), JSON.stringify(reqs)); drawReqs();
       $('rq').hidden = true;

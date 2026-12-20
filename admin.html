@@ -484,7 +484,7 @@ button.danger[data-sure]{background:var(--red);color:#fff}
       ${r.type === 'congé' ? '' : `<div class="rq-cmp"><span class="was">Prévu : ${esc(r.old)}</span><span class="now">Demandé : <b>${esc(r.asked)}</b></span></div>`}
       ${r.comment ? `<p class="rq-com">« ${esc(r.comment)} »</p>` : ''}
       ${open ? `<div class="rq-acts"><button type="button" data-ok="${esc(r.id)}">Valider</button><button type="button" class="danger" data-no="${esc(r.id)}">Refuser</button></div>`
-             : `<div class="rq-acts"><span class="pill ${st ? st[0] : ''}">${st ? st[1] : esc(r.status)}${r.auto ? ' automatiquement (moins de 30 min en plus)' : ''}</span>${r.status !== 'annulée' ? `<button type="button" class="alt small" data-undo="${esc(r.id)}">Remettre en attente</button>` : ''}</div>`}
+             : `<div class="rq-acts"><span class="pill ${st ? st[0] : ''}">${st ? st[1] : esc(r.status)}${r.auto ? ' automatiquement (30 min en plus ou moins)' : ''}</span>${r.status !== 'annulée' ? `<button type="button" class="alt small" data-undo="${esc(r.id)}">Remettre en attente</button>` : ''}</div>`}
     </li>`;
   }
   function drawReqs() {
