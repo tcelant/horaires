@@ -49,6 +49,11 @@
         "promo": "1+1 gratuit"
       },
       {
+        "nom": "Chips et cacahuètes Duyvis Crac'a nut et Lay's Max",
+        "format": "à l'achat de 4 : -50 %",
+        "promo": "2+2 gratuits"
+      },
+      {
         "nom": "Vins Clomonté (blanc, rosé, rouge)",
         "format": "6 bouteilles de 75 cl : 23,97 € au lieu de 47,94 €",
         "promo": "3+3 gratuit"
@@ -67,11 +72,6 @@
         "nom": "Apéro Spar en pots ronds",
         "format": "à partir de 70 g, à l'achat de 3",
         "promo": "2+1 gratuit"
-      },
-      {
-        "nom": "Champagne Charles Dauteuil premier cru brut",
-        "format": "75 cl : 2 pour 42,99 € au lieu de 85,98 €",
-        "promo": "1+1 gratuit"
       }
     ]
   },
