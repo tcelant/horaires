@@ -31,7 +31,7 @@ main{max-width:1240px}
 
 /* Onglets */
 .top2{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 14px}
-.seg-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--panel);border-radius:14px;padding:4px;gap:4px;max-width:560px}
+.seg-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--panel);border-radius:14px;padding:4px;gap:4px;max-width:640px}
 .seg-tabs button{position:relative;background:none;color:var(--ink);min-height:42px;border-radius:10px;padding:0 6px;font-size:15px;min-width:0;white-space:nowrap;overflow:visible;text-overflow:ellipsis;justify-content:center}
 .seg-tabs button[aria-selected=true]{background:var(--card);box-shadow:0 1px 3px #0000001a}
 .upl{display:flex;gap:8px;align-items:center}
@@ -132,7 +132,7 @@ button.danger[data-sure]{background:var(--red);color:#fff}
 .rq-kind{display:inline-block;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:3px 8px;border-radius:999px;margin-right:8px;vertical-align:2px}
 .rq-kind.md{background:light-dark(#e6eefb,#1a2740);color:light-dark(#2f63c4,#9dbcf2)}
 .rq-kind.cg{background:light-dark(#fdf0dc,#3b2c12);color:light-dark(#a35d00,#f3c47e)}
-@media(max-width:420px){.seg-tabs button{font-size:13.5px}}
+@media(max-width:420px){.seg-tabs button{font-size:12.5px;padding:0 2px}}
 .upl{display:flex;align-items:center;gap:8px}
 .menu{z-index:30}.menu[hidden]{display:none}
 .menu{min-width:210px;top:52px;display:grid;gap:2px}
@@ -167,6 +167,7 @@ button.danger[data-sure]{background:var(--red);color:#fff}
       <div class="seg-tabs" role="tablist">
         <button role="tab" aria-selected="true" data-tab="plan" type="button">Planning</button>
         <button role="tab" aria-selected="false" data-tab="req" type="button">Demandes<span class="badge" id="rqBadge" hidden></span></button>
+        <button role="tab" aria-selected="false" data-tab="rap" type="button">Rapport</button>
         <button role="tab" aria-selected="false" data-tab="codes" type="button">Codes</button>
         <button role="tab" aria-selected="false" data-tab="set" type="button">Réglages</button>
       </div>
@@ -193,6 +194,16 @@ button.danger[data-sure]{background:var(--red);color:#fff}
         <p class="msg" id="rqMsg" role="status"></p>
         <ul class="rq-list" id="rqList"></ul>
         <details class="rq-done" id="rqDoneBox" hidden><summary id="rqDoneT">Demandes traitées</summary><ul class="rq-list" id="rqDone"></ul></details>
+      </div>
+    </div>
+
+    <div data-pane="rap" hidden>
+      <div class="card">
+        <h2 style="margin-top:0">Rapport du jour</h2>
+        <p class="note" id="rapInfo">Chargement…</p>
+        <a class="btn" id="rapOpen" href="#" target="_blank" rel="noopener" hidden style="display:none;justify-content:center;text-decoration:none">Ouvrir le rapport du jour</a>
+        <details id="rapOldBox" hidden style="margin-top:14px"><summary>Rapports des jours précédents</summary><ul class="rq-list" id="rapOld"></ul></details>
+        <p class="note" style="margin-top:12px">Le rapport s’ouvre dans Claude : connecte-toi avec ton compte Claude si on te le demande. Il est préparé chaque matin du lundi au samedi.</p>
       </div>
     </div>
 
@@ -319,9 +330,28 @@ button.danger[data-sure]{background:var(--red);color:#fff}
     const b = e.target.closest('[data-tab]'); if (!b) return;
     document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === b));
     document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== b.dataset.tab);
+    if (b.dataset.tab === 'rap') loadRapport();
     if (b.dataset.tab === 'codes') drawCodes();
     if (b.dataset.tab === 'set') fillSettings();
   };
+
+  /* ---------- Rapport du jour : rapport.json ne contient que des liens (jamais le contenu des rapports) ---------- */
+  const fmtDay = d => { const [y, m, j] = String(d).split('-').map(Number); return new Date(y, m - 1, j).toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' }); };
+  const safeUrl = u => /^https:\/\/claude\.ai\//.test(u || '') ? u : '';
+  async function loadRapport() {
+    const info = $('rapInfo'), open = $('rapOpen');
+    try {
+      const r = await fetch('rapport.json', { cache: 'no-store' });
+      if (!r.ok) throw new Error('rapport');
+      const list = ((await r.json()).rapports || []).filter(x => safeUrl(x.url)).sort((a, b) => a.date < b.date ? 1 : -1);
+      if (!list.length) { info.textContent = 'Pas encore de rapport. Le premier arrive demain matin.'; open.style.display = 'none'; return; }
+      const last = list[0];
+      info.textContent = 'Dernier rapport : ' + fmtDay(last.date) + '.';
+      open.href = safeUrl(last.url); open.style.display = 'flex'; open.hidden = false;
+      $('rapOldBox').hidden = list.length < 2;
+      $('rapOld').innerHTML = list.slice(1).map(x => `<li><a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">${esc(fmtDay(x.date))}</a></li>`).join('');
+    } catch { info.textContent = 'Impossible de charger le rapport. Vérifie ta connexion.'; open.style.display = 'none'; }
+  }
 
   /* ---------- Planning de la semaine ---------- */
   const SHORT = { 'Fruits & légumes': 'F&L', 'Charcuterie': 'Charcu.', 'Boulangerie': 'Boulang.', 'Crémerie': 'Crémerie', 'Traiteur': 'Traiteur', 'Caisse': 'Caisse' };
