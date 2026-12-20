@@ -28,60 +28,11 @@
       "Litchi"
     ]
   },
-  "finSaison": [
-    "Raisin",
-    "Coing",
-    "Figue",
-    "Châtaigne",
-    "Courgette",
-    "Tomate de pleine terre",
-    "Prune"
-  ],
+  "finSaison": [],
   "folder": {
-    "titre": "Folder Spar",
-    "periode": "du 17 décembre au 3 janvier",
-    "items": [
-      {
-        "nom": "Framboises, fraises, myrtilles, mûres ou groseilles",
-        "format": "barquette 125 à 250 g",
-        "promo": "1+1 gratuit"
-      },
-      {
-        "nom": "Bûche glacée Ijsboerke (vanille-chocolat, moka ou praliné)",
-        "format": "1,5 L",
-        "promo": "10,99 €"
-      },
-      {
-        "nom": "Karmeliet Tripel",
-        "format": "8 x 33 cl",
-        "promo": "2e à -50 %"
-      },
-      {
-        "nom": "Pâtes De Cecco",
-        "format": "500 g",
-        "promo": "2e à -50 %"
-      },
-      {
-        "nom": "Croquettes Deli Melo",
-        "format": "140 à 192 g",
-        "promo": "2e à -50 %"
-      },
-      {
-        "nom": "Filet pur de porc",
-        "format": "au kg",
-        "promo": "11,90 €/kg"
-      },
-      {
-        "nom": "Filet de saumon sans peau",
-        "format": "au kg",
-        "promo": "24,90 €/kg"
-      },
-      {
-        "nom": "Couronne d'agneau",
-        "format": "au kg",
-        "promo": "39,90 €/kg"
-      }
-    ]
+    "titre": "",
+    "periode": "",
+    "items": []
   },
   "meteo": [
     "Mardi 22 : neige légère (environ 1 cm), verglas possible mardi et mercredi matin.",
