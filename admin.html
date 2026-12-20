@@ -31,9 +31,12 @@ main{max-width:1240px}
 
 /* Onglets */
 .top2{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 14px}
-.seg-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--panel);border-radius:14px;padding:4px;gap:4px;max-width:640px}
-.seg-tabs button{position:relative;background:none;color:var(--ink);min-height:42px;border-radius:10px;padding:0 6px;font-size:15px;min-width:0;white-space:nowrap;overflow:visible;text-overflow:ellipsis;justify-content:center}
-.seg-tabs button[aria-selected=true]{background:var(--card);box-shadow:0 1px 3px #0000001a}
+/* Onglets : barre à icônes (en haut sur ordinateur, en bas de l'écran sur téléphone) */
+.seg-tabs{display:flex;width:fit-content;max-width:100%;background:var(--card);border-radius:18px;padding:6px;gap:4px;box-shadow:0 1px 2px #0000000d,0 0 0 1px var(--line)}
+.seg-tabs button{position:relative;background:none;color:var(--mute);min-height:46px;border-radius:13px;padding:0 16px;font-size:14.5px;font-weight:600;min-width:0;white-space:nowrap;justify-content:center;gap:7px;box-shadow:none;transition:background .15s,color .15s}
+.seg-tabs button:hover{color:var(--ink)}
+.seg-tabs .ti{flex:none}
+.seg-tabs button[aria-selected=true]{background:light-dark(#e6f3ec,#173222);color:var(--brand-ink)}
 .upl{display:flex;gap:8px;align-items:center}
 .upl button{min-height:44px}
 
@@ -91,7 +94,7 @@ button.danger[data-sure]{background:var(--red);color:#fff}
 .wlist label{display:flex;gap:10px;align-items:center;font-weight:400;background:var(--card);border-radius:10px;padding:10px 12px;margin:0;min-height:44px}
 .wlist input,.chk input{width:22px;min-height:22px;height:22px;flex:none;accent-color:var(--brand)}
 #pubMsg,#setMsg{color:var(--ink);font-weight:500}
-.seg-tabs .badge{position:absolute;top:-5px;right:-3px;display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;box-shadow:0 0 0 2px var(--panel);background:var(--red);color:#fff;font-size:11.5px;font-weight:700;vertical-align:1px}
+.seg-tabs .badge{position:static;margin-left:2px;display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;box-shadow:0 0 0 2px var(--panel);background:var(--red);color:#fff;font-size:11.5px;font-weight:700;vertical-align:1px}
 .rq-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .rq-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
 .rq-item{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:6px}
@@ -132,7 +135,13 @@ button.danger[data-sure]{background:var(--red);color:#fff}
 .rq-kind{display:inline-block;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:3px 8px;border-radius:999px;margin-right:8px;vertical-align:2px}
 .rq-kind.md{background:light-dark(#e6eefb,#1a2740);color:light-dark(#2f63c4,#9dbcf2)}
 .rq-kind.cg{background:light-dark(#fdf0dc,#3b2c12);color:light-dark(#a35d00,#f3c47e)}
-@media(max-width:420px){.seg-tabs button{font-size:12.5px;padding:0 2px}}
+@media(max-width:700px){
+  .seg-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:auto;position:fixed;left:0;right:0;bottom:0;z-index:25;max-width:none;border-radius:20px 20px 0 0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px #00000014,0 0 0 1px var(--line)}
+  .seg-tabs button{flex-direction:column;gap:3px;min-height:56px;padding:4px 0;font-size:11px;font-weight:600}
+  .seg-tabs button[aria-selected=true] .ti{transform:translateY(-1px)}
+  .seg-tabs .badge{position:absolute;top:2px;right:calc(50% - 22px);margin:0}
+  body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+}
 .upl{display:flex;align-items:center;gap:8px}
 .menu{z-index:30}.menu[hidden]{display:none}
 .menu{min-width:210px;top:52px;display:grid;gap:2px}
@@ -165,11 +174,11 @@ button.danger[data-sure]{background:var(--red);color:#fff}
   <section id="app" hidden>
     <div class="top2">
       <div class="seg-tabs" role="tablist">
-        <button role="tab" aria-selected="true" data-tab="plan" type="button">Planning</button>
-        <button role="tab" aria-selected="false" data-tab="req" type="button">Demandes<span class="badge" id="rqBadge" hidden></span></button>
-        <button role="tab" aria-selected="false" data-tab="rap" type="button">Rapport</button>
-        <button role="tab" aria-selected="false" data-tab="codes" type="button">Codes</button>
-        <button role="tab" aria-selected="false" data-tab="set" type="button">Réglages</button>
+        <button role="tab" aria-selected="true" data-tab="plan" type="button"><svg class="ti" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3M8 17h6"/></svg><span class="tl">Planning</span></button>
+        <button role="tab" aria-selected="false" data-tab="req" type="button"><svg class="ti" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13.5V6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7"/><path d="M4 13.5h4.5l1.5 2.5h4l1.5-2.5H20V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg><span class="tl">Demandes</span><span class="badge" id="rqBadge" hidden></span></button>
+        <button role="tab" aria-selected="false" data-tab="rap" type="button"><svg class="ti" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><rect x="5.5" y="11" width="3" height="6.5" rx="1"/><rect x="10.5" y="6" width="3" height="11.5" rx="1"/><rect x="15.5" y="9" width="3" height="8.5" rx="1"/></svg><span class="tl">Rapport</span></button>
+        <button role="tab" aria-selected="false" data-tab="codes" type="button"><svg class="ti" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20M17 12v3M20 12v2.5"/></svg><span class="tl">Codes</span></button>
+        <button role="tab" aria-selected="false" data-tab="set" type="button"><svg class="ti" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span class="tl">Réglages</span></button>
       </div>
       <button class="alt" id="openImport" type="button">Importer un horaire</button>
     </div>
