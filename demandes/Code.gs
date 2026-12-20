@@ -299,7 +299,8 @@ function doPost(e) {
       const items = (n > 0 ? c.getRange(2, 1, n, ENTETES_CONGES.length).getValues() : [])
         .map(r => ({ name: String(r[0] || '').trim(), from: iso_(r[1]), to: iso_(r[2]) || iso_(r[1]), note: String(r[3] || ''), auto: !!r[4] }))
         .filter(x => x.name && x.from);
-      return reponse_({ ok: true, items, url: SpreadsheetApp.getActiveSpreadsheet().getUrl() + '#gid=' + c.getSheetId() });
+      let regles = null; try { regles = feuilleRegles_(); } catch (e2) {}
+      return reponse_({ ok: true, items, regles, url: SpreadsheetApp.getActiveSpreadsheet().getUrl() + '#gid=' + c.getSheetId() });
     }
     return reponse_({ ok: false, error: 'action' });
   } catch (err) {

@@ -107,6 +107,7 @@ button.danger[data-sure]{background:var(--red);color:#fff}
 .wlist input,.chk input{width:22px;min-height:22px;height:22px;flex:none;accent-color:var(--brand)}
 #pubMsg,#setMsg{color:var(--ink);font-weight:500}
 .seg-tabs .badge{position:static;margin-left:2px;display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;box-shadow:0 0 0 2px var(--panel);background:var(--red);color:#fff;font-size:11.5px;font-weight:700;vertical-align:1px}
+.rg{margin-top:10px;background:var(--panel);border-radius:14px;padding:12px 14px;font-size:14.5px}.rg h3{margin:0 0 6px;font-size:14px}.rg ul{margin:0 0 10px;padding-left:18px;display:grid;gap:4px}.rg ul:last-child{margin-bottom:0}
 .cal-nav{display:flex;align-items:center;justify-content:space-between;margin:12px 0 8px}.cal-nav b{font-size:17px;text-transform:capitalize}
 .cal-g{display:grid;grid-template-columns:26px repeat(7,minmax(0,1fr));gap:4px}
 .cal-g .wk{font-size:10.5px;font-weight:800;color:var(--brand-ink);display:flex;align-items:center;justify-content:center;background:light-dark(#e6f3ec,#173222);border-radius:8px}
@@ -236,6 +237,8 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
         <div class="cal-g" id="calG"></div>
         <div id="calL"></div>
         <p class="msg" id="calMsg" role="status"></p>
+        <button class="alt small" id="rgBtn" type="button" hidden style="margin-top:10px">Règles en vigueur</button>
+        <div class="rg" id="rgBox" hidden></div>
       </div>
     </div>
 
@@ -520,10 +523,24 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
   async function loadCal() {
     if (!RQ_URL) return;
     $('calMsg').textContent = 'Chargement…';
-    try { const j = await rqCall({ action: 'conges' }); cal = j.items || []; if (j.url) { $('calSheet').href = j.url; $('calSheet').hidden = false; } $('calMsg').textContent = ''; }
+    try { const j = await rqCall({ action: 'conges' }); cal = j.items || []; if (j.url) { $('calSheet').href = j.url; $('calSheet').hidden = false; } drawRules(j.regles); $('calMsg').textContent = ''; }
     catch (e) { $('calMsg').textContent = e.message === 'action' ? 'Le calendrier demande la nouvelle version du script Google (voir les instructions).' : e.message === 'serveur' ? 'Erreur du script Google : ' + (e.detail || 'inconnue') : 'Impossible de charger le calendrier des congés.'; }
     drawCal();
   }
+  const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  function drawRules(R) {
+    if (!R) { $('rgBtn').hidden = true; return; }
+    const li = [];
+    if (R.delai) li.push(`Demande au moins <b>${R.delai} jours</b> à l’avance`);
+    if (R.duree) li.push(`Au maximum <b>${R.duree} jours</b> d’affilée`);
+    if (R.mois && R.mois.length) li.push(`Pas de congé en <b>${R.mois.map(m => MOIS[m - 1]).join(', ')}</b>`);
+    if (R.max) li.push(`Au maximum <b>${R.max} personne${R.max > 1 ? 's' : ''}</b> en congé le même jour`);
+    $('rgBox').innerHTML = `<h3>Règles générales</h3><ul>${li.map(x => `<li>${x}</li>`).join('') || '<li>Aucune</li>'}</ul>`
+      + `<h3>Jamais en congé en même temps (par groupe)</h3><ul>${(R.groupes || []).map(g => `<li>${g.map(esc).join(' · ')}</li>`).join('') || '<li>Aucun groupe</li>'}</ul>`
+      + `<p class="note" style="margin:0">Pour les modifier : onglet « Règles » de ta feuille Google.</p>`;
+    $('rgBtn').hidden = false;
+  }
+  $('rgBtn').onclick = () => { const b = $('rgBox'); b.hidden = !b.hidden; $('rgBtn').textContent = b.hidden ? 'Règles en vigueur' : 'Masquer les règles'; };
   function drawCal() {
     if (!calM) { const t = new Date(); calM = new Date(t.getFullYear(), t.getMonth(), 1); }
     const y = calM.getFullYear(), m = calM.getMonth(), first = isoD(new Date(y, m, 1)), last = isoD(new Date(y, m + 1, 0)), today = isoD(new Date());
