@@ -40,6 +40,16 @@ main{max-width:1240px}
 .upl{display:flex;gap:8px;align-items:center}
 .upl button{min-height:44px}
 
+/* Rapport */
+.rap h3{font-size:16px;margin:20px 0 6px}
+.rap-body p,.rap-body li{font-size:15px;line-height:1.5}
+.rap-body ul{margin:6px 0;padding-left:20px}
+.rap-t{overflow-x:auto;margin:8px 0}
+.rap-t table{border-collapse:collapse;font-size:13.5px;min-width:100%}
+.rap-t th,.rap-t td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--panel);vertical-align:top}
+.rap-days{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.rap-days button[aria-pressed=true]{background:var(--brand);color:#fff}
+
 /* Planning */
 .wnav{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .wnav h2{flex:1;font-size:20px}
@@ -207,12 +217,11 @@ button.danger[data-sure]{background:var(--red);color:#fff}
     </div>
 
     <div data-pane="rap" hidden>
-      <div class="card">
-        <h2 style="margin-top:0">Rapport du jour</h2>
+      <div class="card rap">
+        <div class="rq-head"><h2 style="margin:0" id="rapTitle">Rapport du jour</h2><a class="alt small btn" id="rapOpen" href="#" target="_blank" rel="noopener" style="display:none;min-height:36px;padding:0 12px;font-size:13px">Ouvrir dans Claude</a></div>
+        <details id="rapOldBox" hidden style="margin:12px 0"><summary>Jours précédents</summary><div class="rap-days" id="rapOld"></div></details>
         <p class="note" id="rapInfo">Chargement…</p>
-        <a class="btn" id="rapOpen" href="#" target="_blank" rel="noopener" hidden style="display:none;justify-content:center;text-decoration:none">Ouvrir le rapport du jour</a>
-        <details id="rapOldBox" hidden style="margin-top:14px"><summary>Rapports des jours précédents</summary><ul class="rq-list" id="rapOld"></ul></details>
-        <p class="note" style="margin-top:12px">Le rapport s’ouvre dans Claude : connecte-toi avec ton compte Claude si on te le demande. Il est préparé chaque matin du lundi au samedi.</p>
+        <div class="rap-body" id="rapBody"></div>
       </div>
     </div>
 
@@ -347,20 +356,51 @@ button.danger[data-sure]{background:var(--red);color:#fff}
   /* ---------- Rapport du jour : rapport.json ne contient que des liens (jamais le contenu des rapports) ---------- */
   const fmtDay = d => { const [y, m, j] = String(d).split('-').map(Number); return new Date(y, m - 1, j).toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' }); };
   const safeUrl = u => /^https:\/\/claude\.ai\//.test(u || '') ? u : '';
+  /* Mini lecteur Markdown (titres ##, listes, tableaux, gras, liens https) : tout le texte est échappé d'abord */
+  function mdInline(t) {
+    return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  }
+  function mdRender(src) {
+    const L = String(src || '').split('\n'); let out = '', i = 0;
+    while (i < L.length) {
+      const l = L[i];
+      if (/^##\s/.test(l)) { out += '<h3>' + mdInline(l.slice(3)) + '</h3>'; i++; }
+      else if (/^-\s/.test(l)) { out += '<ul>'; while (i < L.length && /^-\s/.test(L[i])) out += '<li>' + mdInline(L[i++].slice(2)) + '</li>'; out += '</ul>'; }
+      else if (/^\|/.test(l)) {
+        const rows = []; while (i < L.length && /^\|/.test(L[i])) rows.push(L[i++]);
+        const cells = r => r.replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+        out += '<div class="rap-t"><table><thead><tr>' + cells(rows[0]).map(c => '<th>' + mdInline(c) + '</th>').join('') + '</tr></thead><tbody>'
+          + rows.slice(2).map(r => '<tr>' + cells(r).map(c => '<td>' + mdInline(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+      }
+      else if (!l.trim()) i++;
+      else { out += '<p>' + mdInline(l) + '</p>'; i++; }
+    }
+    return out;
+  }
+  let rapList = [];
+  function showRapport(k) {
+    const x = rapList[k]; if (!x) return;
+    $('rapTitle').textContent = k === 0 ? 'Rapport du jour' : 'Rapport passé';
+    $('rapInfo').textContent = fmtDay(x.date).replace(/^./, c => c.toUpperCase());
+    $('rapBody').innerHTML = x.texte ? mdRender(x.texte) : '<p class="note">Le texte de ce rapport n’est pas disponible ici.</p>';
+    const o = $('rapOpen'), u = safeUrl(x.url); o.style.display = u ? 'inline-flex' : 'none'; if (u) o.href = u;
+    document.querySelectorAll('#rapOld button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === k));
+    $('rapOldBox').open = false;
+  }
   async function loadRapport() {
-    const info = $('rapInfo'), open = $('rapOpen');
+    const info = $('rapInfo');
     try {
       const r = await fetch('rapport.json', { cache: 'no-store' });
       if (!r.ok) throw new Error('rapport');
-      const list = ((await r.json()).rapports || []).filter(x => safeUrl(x.url)).sort((a, b) => a.date < b.date ? 1 : -1);
-      if (!list.length) { info.textContent = 'Pas encore de rapport. Le premier arrive demain matin.'; open.style.display = 'none'; return; }
-      const last = list[0];
-      info.textContent = 'Dernier rapport : ' + fmtDay(last.date) + '.';
-      open.href = safeUrl(last.url); open.style.display = 'flex'; open.hidden = false;
-      $('rapOldBox').hidden = list.length < 2;
-      $('rapOld').innerHTML = list.slice(1).map(x => `<li><a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">${esc(fmtDay(x.date))}</a></li>`).join('');
-    } catch { info.textContent = 'Impossible de charger le rapport. Vérifie ta connexion.'; open.style.display = 'none'; }
+      rapList = ((await r.json()).rapports || []).sort((a, b) => a.date < b.date ? 1 : -1);
+      if (!rapList.length) { info.textContent = 'Pas encore de rapport. Le premier arrive demain matin.'; return; }
+      $('rapOldBox').hidden = rapList.length < 2;
+      $('rapOld').innerHTML = rapList.map((x, k) => k === 0 ? '' : `<button type="button" class="alt small" data-k="${k}">${esc(fmtDay(x.date))}</button>`).join('');
+      showRapport(0);
+    } catch { info.textContent = 'Impossible de charger le rapport. Vérifie ta connexion.'; }
   }
+  $('rapOld').onclick = e => { const b = e.target.closest('button[data-k]'); if (b) { showRapport(+b.dataset.k); window.scrollTo({ top: 0, behavior: 'smooth' }); } };
 
   /* ---------- Planning de la semaine ---------- */
   const SHORT = { 'Fruits & légumes': 'F&L', 'Charcuterie': 'Charcu.', 'Boulangerie': 'Boulang.', 'Crémerie': 'Crémerie', 'Traiteur': 'Traiteur', 'Caisse': 'Caisse' };
