@@ -15,12 +15,12 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=202612200322">
 </head>
 <body>
 <header class="bar"><div class="in">
-  <span class="brand"><img class="logo" src="logo.png" alt="" onerror="this.remove()"><span class="mark" aria-hidden="true"><i></i></span><span class="pg"><button type="button" class="pg-b" id="pgB" aria-haspopup="true" aria-expanded="false" disabled><span id="pgT">Mon horaire</span><span class="nbadge dot" id="pgBadge" hidden></span><svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <span class="pg-m" id="pgM" hidden role="menu"><button type="button" role="menuitem" data-pg="view" aria-current="true">Mon horaire</button><button type="button" role="menuitem" data-pg="mreq">Mes demandes<span class="nbadge" id="mrBadge" hidden></span></button></span></span></span>
+  <span class="brand"><img class="logo" src="logo.png" alt="" onerror="this.remove()"><span class="mark" aria-hidden="true"><i></i></span><span class="pg"><button type="button" class="pg-b" id="pgB" aria-haspopup="true" aria-expanded="false" disabled><span id="pgT">Mon horaire</span><span class="rdot" id="pgBadge" style="display:none;width:9px;height:9px;min-width:0;padding:0;border-radius:50%;background:#d42a1e;margin-left:7px;vertical-align:middle;flex:none" aria-label="Nouveau"></span><svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <span class="pg-m" id="pgM" hidden role="menu"><button type="button" role="menuitem" data-pg="view" aria-current="true">Mon horaire</button><button type="button" role="menuitem" data-pg="mreq">Mes demandes<span class="rdot" id="mrBadge" style="display:none;width:9px;height:9px;min-width:0;padding:0;border-radius:50%;background:#d42a1e;margin-left:7px;vertical-align:middle;flex:none" aria-label="Nouveau"></span></button></span></span></span>
   <div class="me" id="me" hidden>
     <button class="avatar" id="av" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Mon compte"></button>
     <div class="menu" id="menu" hidden><p class="mstate" id="pushState">Notifications : vérification…</p><button id="reSub" type="button">Réactiver les notifications</button><button id="adm" type="button" hidden>Espace gérant</button><button id="out" type="button">Changer de code</button></div>
@@ -105,8 +105,8 @@
     <button type="button" class="alt" id="cgClose">Fermer</button>
   </form>
 </div>
-<script src="config.js"></script>
-<script src="horaires.js"></script>
+<script src="config.js?v=202612200322"></script>
+<script src="horaires.js?v=202612200322"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -224,7 +224,7 @@
     let seen = readSeen();
     if (!seen) { seen = {}; for (const r of reqs) seen[r.id] = r.status; try { localStorage.setItem(seenKey(), JSON.stringify(seen)); } catch {} }
     const n = reqs.filter(r => r.status !== 'attente' && ST[r.status] && seen[r.id] !== r.status).length;
-    $('mrBadge').hidden = $('pgBadge').hidden = !n || page === 'mreq'; $('mrBadge').textContent = $('pgBadge').textContent = n;
+    for (const id of ['mrBadge', 'pgBadge']) $(id).style.display = !n || page === 'mreq' ? 'none' : 'inline-block';
   }
   function markSeen() {
     const seen = {}; for (const r of reqs) seen[r.id] = r.status;
