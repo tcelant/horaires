@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Gérant">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=20261220034332">
+<link rel="stylesheet" href="style.css?v=20261220035828">
 <style>
 main{max-width:1240px}
 .bar .in{max-width:1240px}
@@ -291,8 +291,8 @@ button.danger[data-sure]{background:var(--red);color:#fff}
   </div>
 </div>
 
-<script src="config.js?v=20261220034332"></script>
-<script src="horaires.js?v=20261220034332"></script>
+<script src="config.js?v=20261220035828"></script>
+<script src="horaires.js?v=20261220035828"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -557,7 +557,7 @@ button.danger[data-sure]{background:var(--red);color:#fff}
       setTimeout(() => { if (b.isConnected && b.dataset.sure && !b.disabled) { delete b.dataset.sure; b.textContent = on ? 'Révoquer' : 'Rétablir l’accès'; } }, 4000);
       return;
     }
-    const repo = ls.get('h-repo'), token = ls.get('h-token');
+    const repo = repoName(), token = ls.get('h-token');
     if (!repo || !token) { $('codesMsg').textContent = 'Remplis d’abord le dépôt et le jeton GitHub dans l’onglet Réglages.'; delete b.dataset.sure; b.textContent = on ? 'Révoquer' : 'Rétablir l’accès'; return; }
     const next = new Set(revoked), k = H.normName(name);
     on ? next.add(k) : next.delete(k);
@@ -575,10 +575,18 @@ button.danger[data-sure]{background:var(--red);color:#fff}
   }
 
   /* Chiffre et envoie horaires.json sur GitHub */
+  /* Dépôt GitHub : celui des Réglages, sinon déduit de l'adresse du site (tcelant.github.io/horaires → tcelant/horaires) */
+  function repoName() {
+    const r = (ls.get('h-repo') || '').trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/+$/, '');
+    if (r) return r;
+    const m = location.hostname.match(/^([^.]+)\.github\.io$/), seg = location.pathname.split('/').filter(Boolean)[0];
+    return m && seg && !seg.endsWith('.html') ? m[1] + '/' + seg : '';
+  }
   /* Écrit un fichier du dépôt GitHub (contenu texte) */
   async function putRepo(path, text, message) {
-    const repo = ls.get('h-repo'), token = ls.get('h-token');
-    if (!repo || !token) throw new Error('Ce téléphone n’a pas encore ton jeton GitHub. Ouvre le menu de ton rond en haut à droite, puis Réglages, et colle le jeton (le même que sur ton ordinateur).');
+    const repo = repoName(), token = ls.get('h-token');
+    if (!repo) throw new Error('Indique le dépôt GitHub dans Réglages (tcelant/horaires).');
+    if (!token) throw new Error('Ce téléphone n’a pas encore ton jeton GitHub. Ouvre le menu de ton rond en haut à droite, puis Réglages, et colle le jeton (le même que sur ton ordinateur).');
     const url = `https://api.github.com/repos/${repo}/contents/${path}`;
     const h = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' };
     const cur0 = await fetch(url, { headers: h, cache: 'no-store' });
@@ -637,7 +645,7 @@ button.danger[data-sure]{background:var(--red);color:#fff}
   };
 
   async function pushFile(chosen, all, rev, message, say) {
-    const repo = ls.get('h-repo'), token = ls.get('h-token');
+    const repo = repoName(), token = ls.get('h-token');
     say('Chiffrement des horaires…');
     const { file } = await H.buildFile(secret, chosen, (i, n) => say(`Chiffrement des horaires… ${i} sur ${n}`), all, rev);
     const json = JSON.stringify(file);
@@ -654,9 +662,11 @@ button.danger[data-sure]{background:var(--red);color:#fff}
 
   /* ---------- Réglages ---------- */
   function fillSettings() {
-    $('repo').value = ls.get('h-repo'); $('ghToken').value = ls.get('h-token'); $('site').value = siteURL(); $('keyShow').value = secret;
+    $('repo').value = repoName(); $('ghToken').value = ls.get('h-token'); $('site').value = siteURL(); $('keyShow').value = secret;
   }
   $('keyEye').onclick = () => { const k = $('keyShow'); k.type = k.type === 'password' ? 'text' : 'password'; $('keyEye').textContent = k.type === 'password' ? 'Afficher' : 'Masquer'; };
+  /* Enregistré dès la saisie : pas besoin de penser au bouton */
+  ['repo', 'ghToken'].forEach(id => $(id).addEventListener('input', () => { ls.set(id === 'repo' ? 'h-repo' : 'h-token', $(id).value.trim()); }));
   $('saveSet').onclick = () => { ls.set('h-repo', $('repo').value.trim()); ls.set('h-token', $('ghToken').value.trim()); ls.set('h-site', $('site').value.trim()); $('setMsg').textContent = 'Réglages enregistrés.'; };
 
   /* ---------- Import et publication ---------- */
@@ -694,7 +704,7 @@ button.danger[data-sure]{background:var(--red);color:#fff}
     const pick = new Set([...$('wlist').querySelectorAll('input:checked')].map(i => i.value));
     const chosen = draft.filter(w => pick.has(w.monday));
     if (!chosen.length) { $('pubMsg').textContent = 'Coche au moins une semaine.'; return; }
-    const repo = ls.get('h-repo'), token = ls.get('h-token');
+    const repo = repoName(), token = ls.get('h-token');
     if (!repo || !token) { $('pubMsg').textContent = 'Remplis d’abord le dépôt et le jeton GitHub dans l’onglet Réglages.'; return; }
     $('pub').disabled = true;
     try {
