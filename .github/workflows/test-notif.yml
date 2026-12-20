@@ -1,0 +1,29 @@
+name: Notification de test (une personne)
+on:
+  workflow_dispatch:
+    inputs:
+      external_id:
+        description: "Identifiant anonyme de la personne (e + 24 caractères)"
+        required: true
+      message:
+        description: "Texte"
+        required: false
+        default: "Notification de test : tout fonctionne."
+permissions:
+  contents: read
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Envoi
+        env:
+          API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+          EXT: ${{ inputs.external_id }}
+          MSG: ${{ inputs.message }}
+        run: |
+          APP_ID=$(grep -o "onesignalAppId: '[^']*'" config.js | cut -d"'" -f2)
+          BODY=$(node -e 'const e=process.env;console.log(JSON.stringify({app_id:process.argv[1],target_channel:"push",include_aliases:{external_id:[e.EXT]},headings:{fr:"Spar Neufchâteau",en:"Spar Neufchâteau"},contents:{fr:e.MSG,en:e.MSG},url:"https://tcelant.github.io/horaires/"}))' "$APP_ID")
+          echo "Réponse :"
+          curl -s https://api.onesignal.com/notifications -H "Authorization: Key $API_KEY" -H "Content-Type: application/json" -d "$BODY"
+          echo

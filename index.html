@@ -577,7 +577,7 @@
         if (quiet) store.set(null);
         return;
       }
-      data = r.data; store.set(r.code); show(); checkFL(r.code);
+      data = r.data; store.set(r.code); show(); checkFL(r.code); if (window.__linkPush) window.__linkPush();
     } catch (e) {
       $('err').textContent = 'Impossible de charger l’horaire. Vérifie ta connexion et réessaie.';
     } finally { $('go').disabled = false; $('go').textContent = 'Voir mon horaire'; }
@@ -625,6 +625,19 @@
   $('shClose').onclick = () => $('sheet').hidden = true;
   $('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').hidden = true; };
 
+  /* Relie l'abonnement aux notifications à la personne (identifiant anonyme tiré de son code),
+     pour pouvoir lui envoyer une notification à elle seule */
+  async function linkPush() {
+    const code = store.get();
+    if (!os || !code) return;
+    try {
+      const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('notif:' + H.normCode(code))));
+      const id = 'e' + Array.from(h.slice(0, 12), b => b.toString(16).padStart(2, '0')).join('');
+      if (os.User.externalId !== id) await os.login(id);
+    } catch (e) { console.warn('OneSignal login', e); }
+  }
+  window.__linkPush = linkPush;
+
   /* Notifications (OneSignal), seulement si l'App ID est rempli dans config.js.
      La carte s'affiche dès que le téléphone sait recevoir des notifications ; en cas de souci, elle dit pourquoi. */
   const appId = (window.HORAIRE_CONFIG || {}).onesignalAppId;
@@ -660,6 +673,7 @@
             welcomeNotification: { disable: true }
           });
           os = OneSignal;
+          linkPush();
           const refresh = () => {
             const sub = OneSignal.User.PushSubscription;
             const on = OneSignal.Notifications.permission && sub.optedIn && !!sub.id && !!sub.token;
@@ -690,7 +704,7 @@
         }
         try {
           if (!os.Notifications.permission) await os.Notifications.requestPermission();
-          if (os.Notifications.permission) { await os.User.PushSubscription.optIn(); pushMsg('C’est activé : tu seras prévenu à chaque nouvel horaire.'); }
+          if (os.Notifications.permission) { await os.User.PushSubscription.optIn(); linkPush(); pushMsg('C’est activé : tu seras prévenu à chaque nouvel horaire.'); }
           else pushMsg('Tu n’as pas autorisé les notifications. Tu peux réessayer, ou les autoriser dans les réglages du téléphone.');
         } catch (err) { pushMsg('Activation impossible (' + ((err && err.message) || err) + ').'); }
       });
