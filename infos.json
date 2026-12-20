@@ -42,23 +42,23 @@
     "periode": "du 17 décembre au 3 janvier",
     "items": [
       {
-        "nom": "Champagne Piper-Heidsieck Brut",
-        "format": "",
-        "promo": "en promotion"
+        "nom": "Framboises, fraises, myrtilles, mûres ou groseilles",
+        "format": "barquette 125 à 250 g",
+        "promo": "1+1 gratuit"
       },
       {
-        "nom": "Champagne Moët & Chandon Impérial Brut",
-        "format": "",
-        "promo": "en promotion"
-      },
-      {
-        "nom": "Pâtes De Cecco",
-        "format": "500 g",
-        "promo": "2e à -50 %"
+        "nom": "Bûche glacée Ijsboerke (vanille-chocolat, moka ou praliné)",
+        "format": "1,5 L",
+        "promo": "10,99 €"
       },
       {
         "nom": "Karmeliet Tripel",
         "format": "8 x 33 cl",
+        "promo": "2e à -50 %"
+      },
+      {
+        "nom": "Pâtes De Cecco",
+        "format": "500 g",
         "promo": "2e à -50 %"
       },
       {
@@ -67,14 +67,19 @@
         "promo": "2e à -50 %"
       },
       {
-        "nom": "Verrines apéro tzatziki, houmous ou saumon",
-        "format": "4 pièces",
-        "promo": "4,99 €"
+        "nom": "Filet pur de porc",
+        "format": "au kg",
+        "promo": "11,90 €/kg"
       },
       {
-        "nom": "Maes Pils",
-        "format": "24 x 25 cl + consigne",
-        "promo": "8,95 €"
+        "nom": "Filet de saumon sans peau",
+        "format": "au kg",
+        "promo": "24,90 €/kg"
+      },
+      {
+        "nom": "Couronne d'agneau",
+        "format": "au kg",
+        "promo": "39,90 €/kg"
       }
     ]
   },
