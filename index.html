@@ -19,8 +19,8 @@
 </head>
 <body>
 <header class="bar"><div class="in">
-  <span class="brand"><img class="logo" src="logo.png" alt="" onerror="this.remove()"><span class="mark" aria-hidden="true"><i></i></span><span class="pg"><button type="button" class="pg-b" id="pgB" aria-haspopup="true" aria-expanded="false" disabled><span id="pgT">Mon horaire</span><svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <span class="pg-m" id="pgM" hidden role="menu"><button type="button" role="menuitem" data-pg="view" aria-current="true">Mon horaire</button><button type="button" role="menuitem" data-pg="mreq">Mes demandes</button></span></span></span>
+  <span class="brand"><img class="logo" src="logo.png" alt="" onerror="this.remove()"><span class="mark" aria-hidden="true"><i></i></span><span class="pg"><button type="button" class="pg-b" id="pgB" aria-haspopup="true" aria-expanded="false" disabled><span id="pgT">Mon horaire</span><span class="nbadge dot" id="pgBadge" hidden></span><svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <span class="pg-m" id="pgM" hidden role="menu"><button type="button" role="menuitem" data-pg="view" aria-current="true">Mon horaire</button><button type="button" role="menuitem" data-pg="mreq">Mes demandes<span class="nbadge" id="mrBadge" hidden></span></button></span></span></span>
   <div class="me" id="me" hidden>
     <button class="avatar" id="av" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Mon compte"></button>
     <div class="menu" id="menu" hidden><p class="mstate" id="pushState">Notifications : vérification…</p><button id="reSub" type="button">Réactiver les notifications</button><button id="adm" type="button" hidden>Espace gérant</button><button id="out" type="button">Changer de code</button></div>
@@ -217,7 +217,23 @@
   }
   const ST = { attente: ['En attente', 'wait'], 'acceptée': ['Acceptée', 'ok'], 'refusée': ['Refusée', 'no'] };
   /* Les demandes et leur statut sont listées dans « Mes demandes » (pas sur les jours) */
+  /* Pastille rouge : demandes dont le statut a changé depuis la dernière visite de « Mes demandes » */
+  const seenKey = () => 'h-req-seen:' + H.normName(data.name);
+  const readSeen = () => { try { return JSON.parse(localStorage.getItem(seenKey()) || 'null'); } catch { return null; } };
+  function updBadge() {
+    let seen = readSeen();
+    if (!seen) { seen = {}; for (const r of reqs) seen[r.id] = r.status; try { localStorage.setItem(seenKey(), JSON.stringify(seen)); } catch {} }
+    const n = reqs.filter(r => r.status !== 'attente' && ST[r.status] && seen[r.id] !== r.status).length;
+    $('mrBadge').hidden = $('pgBadge').hidden = !n || page === 'mreq'; $('mrBadge').textContent = $('pgBadge').textContent = n;
+  }
+  function markSeen() {
+    const seen = {}; for (const r of reqs) seen[r.id] = r.status;
+    try { localStorage.setItem(seenKey(), JSON.stringify(seen)); } catch {}
+    updBadge();
+  }
   function drawReqs() {
+    updBadge();
+    if (page === 'mreq') markSeen();
     const box = $('mreqList'); if (!box) return;
     const list = reqs.filter(x => ST[x.status]).slice().sort((a, b) => (b.at || '') < (a.at || '') ? -1 : (b.at || '') > (a.at || '') ? 1 : (a.day < b.day ? 1 : -1));
     if (!list.length) { box.innerHTML = '<p class="note mreq-empty">Aucune demande pour l’instant. Pour un congé payé, utilise le bouton ci-dessus. Pour corriger un jour, touche le crayon en haut à droite de ce jour dans ton horaire.</p>'; return; }
@@ -426,7 +442,8 @@
   const setPage = (pg, keep) => {
     page = pg; $('pgM').hidden = true; $('pgB').setAttribute('aria-expanded', 'false');
     $('view').hidden = pg !== 'view'; $('mreq').hidden = pg !== 'mreq';
-    if (pg === 'mreq' && !keep && data) loadReqs();
+    if (pg === 'mreq' && !keep && data) { markSeen(); loadReqs(); }
+    if (data) updBadge();
     $('pgT').textContent = pg === 'mreq' ? 'Mes demandes' : 'Mon horaire';
     for (const b of $('pgM').querySelectorAll('[data-pg]')) b.setAttribute('aria-current', b.dataset.pg === pg);
     if (!keep) scrollTo({ top: 0 });

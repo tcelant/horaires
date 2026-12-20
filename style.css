@@ -264,3 +264,8 @@ li.day{position:relative}
 /* Boutons des bulles de demande : plus d'espace entre Envoyer et Fermer */
 .rq #rqSend,.rq #cgSend{margin-bottom:22px}
 .rq button.alt{margin-top:0}
+
+/* Pastille de notification des demandes */
+.nbadge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;margin-left:8px;border-radius:999px;background:var(--red);color:#fff;font:700 11.5px Inter,sans-serif;vertical-align:2px}
+.nbadge[hidden]{display:none}
+.pg-b .nbadge{margin-left:6px}
