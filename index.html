@@ -230,7 +230,7 @@
         <div class="mreq-f"><span>${sent}</span>${r.status === 'attente' && r.id ? `<button type="button" class="linkish" data-cancel="${H.esc(r.id)}">Retirer</button>` : ''}</div></li>`;
     }).join('') + '</ul>';
   }
-  const QUARTS = []; for (let m = 5 * 60; m <= 23 * 60 + 45; m += 15) QUARTS.push({ v: String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'), t: Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0') });
+  const QUARTS = []; for (let m = 6 * 60; m <= 20 * 60; m += 15) QUARTS.push({ v: String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'), t: Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0') });
   function addRow(a, b) {
     const v = m => m == null ? '' : String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
     /* Menus déroulants au quart d'heure (plus simple que l'horloge du téléphone) */
