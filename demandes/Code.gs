@@ -81,24 +81,35 @@ const ONGLET_REGLES = 'R\u00e8gles';
 function feuilleRegles_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let r = ss.getSheetByName(ONGLET_REGLES);
-  if (!r) {
-    r = ss.insertSheet(ONGLET_REGLES);
-    r.getRange(1, 1, 4, 2).setValues([
+  if (!r) r = ss.insertSheet(ONGLET_REGLES);
+  if (r.getRange(1, 4).getValue() !== 'v2') {
+    /* Mise en place (ou mise a jour) de l'onglet ; on garde les valeurs deja saisies en colonne B */
+    const old = r.getLastRow() >= 4 ? r.getRange(2, 2, 3, 1).getValues() : [[7], [14], ['12']];
+    r.clear(); r.clearFormats();
+    r.getRange(1, 1, 5, 2).setValues([
       ['R\u00e8gles des cong\u00e9s (modifie les valeurs de la colonne B)', ''],
-      ['D\u00e9lai minimum avant le cong\u00e9 (jours)', 7],
-      ['Dur\u00e9e maximum d\u2019affil\u00e9e (jours)', 14],
-      ['Mois interdits (num\u00e9ros s\u00e9par\u00e9s par des virgules, 12 = d\u00e9cembre)', '12']]);
-    r.getRange(6, 1, 1, 2).setValues([['Ne peuvent pas \u00eatre en cong\u00e9 en m\u00eame temps : personne 1', 'personne 2']]);
-    r.getRange('A1').setFontWeight('bold').setFontSize(12); r.getRange('A6:B6').setFontWeight('bold').setBackground('#e6f3ec');
-    r.setColumnWidth(1, 420); r.setColumnWidth(2, 220); r.getRange('B4').setNumberFormat('@');
+      ['D\u00e9lai minimum avant le cong\u00e9 (jours)', old[0][0] === '' ? 7 : old[0][0]],
+      ['Dur\u00e9e maximum d\u2019affil\u00e9e (jours)', old[1][0] === '' ? 14 : old[1][0]],
+      ['Mois interdits (num\u00e9ros s\u00e9par\u00e9s par des virgules, 12 = d\u00e9cembre)', String(old[2][0] === '' ? '12' : old[2][0])],
+      ['Maximum de personnes en cong\u00e9 le m\u00eame jour', 2]]);
+    r.getRange(1, 4).setValue('v2').setFontColor('#ffffff');
+    r.getRange(7, 1).setValue('Groupes : deux personnes d\u2019un m\u00eame groupe ne peuvent pas \u00eatre en cong\u00e9 en m\u00eame temps. Un groupe par ligne, un nom par case (le pr\u00e9nom suffit s\u2019il est unique).');
+    r.getRange(8, 1, 5, 3).setValues([
+      ['CELANT Marie', 'CELANT Thomas', 'MATHIEU Perrine'],
+      ['CELANT Marie', 'BOEGEN Estelle', 'VAN RANSBEEK Wendy'],
+      ['CELANT Marie', 'BARDIAUX Romane', ''],
+      ['BARDIAUX Romane', 'MATHIEU Perrine', ''],
+      ['BECHET Fanny', 'LECLERCQ Thomas', '']]);
+    r.getRange('A1').setFontWeight('bold').setFontSize(12); r.getRange('A7:F7').merge().setFontWeight('bold').setBackground('#e6f3ec').setWrap(true);
+    r.setRowHeight(7, 42); r.setColumnWidth(1, 330); for (let c = 2; c <= 6; c++) r.setColumnWidth(c, 180); r.getRange('B4').setNumberFormat('@');
   }
-  const v = r.getRange(2, 2, 3, 1).getValues();
-  const n = Math.max(0, r.getLastRow() - 6);
-  const paires = (n ? r.getRange(7, 1, n, 2).getValues() : []).map(x => [String(x[0] || '').trim(), String(x[1] || '').trim()]).filter(x => x[0] && x[1]);
+  const v = r.getRange(2, 2, 4, 1).getValues();
+  const n = Math.max(0, r.getLastRow() - 7);
+  const groupes = (n ? r.getRange(8, 1, n, 6).getValues() : []).map(x => x.map(y => String(y || '').trim()).filter(Boolean)).filter(g => g.length > 1);
   return {
     delai: Number(v[0][0]) || 0, duree: Number(v[1][0]) || 0,
     mois: String(v[2][0] || '').split(/[^0-9]+/).map(Number).filter(m => m >= 1 && m <= 12),
-    paires
+    max: Number(v[3][0]) || 0, groupes
   };
 }
 /* Nom compare sans accents ni ordre des mots ; "Fanny" correspond a "BECHET Fanny" */
@@ -113,14 +124,21 @@ function regleConge_(nom, from, to, rows) {
   if (R.delai && Math.round((a - auj) / 864e5) < R.delai) return 'd\u00e9lai < ' + R.delai + ' j';
   if (R.duree && jours > R.duree) return 'dur\u00e9e > ' + R.duree + ' j';
   for (let d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) if (R.mois.indexOf(d.getMonth() + 1) >= 0) return 'mois interdit';
-  if (R.paires.length) {
-    const autres = R.paires.filter(p => meme_(p[0], nom) || meme_(p[1], nom)).map(p => meme_(p[0], nom) ? p[1] : p[0]);
-    if (autres.length) {
-      const c = feuilleConges_(), n = c.getLastRow() - 1;
-      const pris = (n > 0 ? c.getRange(2, 1, n, 3).getValues() : []).map(r => ({ name: r[0], from: iso_(r[1]), to: iso_(r[2]) || iso_(r[1]) }));
-      rows.filter(r => r[10] === 'cong\u00e9' && r[8] === 'attente').forEach(r => pris.push({ name: String(r[3]).replace(/^'/, ''), from: iso_(r[4]), to: iso_(r[12]) || iso_(r[4]) }));
-      const x = pris.find(p => p.from && p.from <= to && p.to >= from && autres.some(o => meme_(o, p.name)));
-      if (x) return 'conflit avec ' + x.name;
+  const autres = [];
+  R.groupes.forEach(g => { if (g.some(x => meme_(x, nom))) g.forEach(x => { if (!meme_(x, nom)) autres.push(x); }); });
+  if (autres.length || R.max) {
+    const c = feuilleConges_(), n = c.getLastRow() - 1;
+    const pris = (n > 0 ? c.getRange(2, 1, n, 3).getValues() : []).map(r => ({ name: String(r[0]).trim(), from: iso_(r[1]), to: iso_(r[2]) || iso_(r[1]) }));
+    rows.filter(r => r[10] === 'cong\u00e9' && r[8] === 'attente').forEach(r => pris.push({ name: String(r[3]).replace(/^'/, ''), from: iso_(r[4]), to: iso_(r[12]) || iso_(r[4]) }));
+    const chev = pris.filter(p => p.from && p.from <= to && p.to >= from && !meme_(nom, p.name));
+    const x = chev.find(p => autres.some(o => meme_(o, p.name)));
+    if (x) return 'conflit avec ' + x.name;
+    if (R.max) {
+      for (let d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) {
+        const iso = Utilities.formatDate(d, tz, 'yyyy-MM-dd');
+        const qui = {}; chev.forEach(p => { if (p.from <= iso && iso <= p.to) qui[mots_(p.name).sort().join(' ')] = 1; });
+        if (Object.keys(qui).length + 1 > R.max) return 'plus de ' + R.max + ' personnes en cong\u00e9 le ' + Utilities.formatDate(d, tz, 'dd/MM');
+      }
     }
   }
   return '';
