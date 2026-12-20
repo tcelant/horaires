@@ -528,8 +528,12 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
     drawCal();
   }
   const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  /* Règles en vigueur, écrites ici ; si la feuille Google en renvoie, ce sont celles de la feuille qui comptent */
+  const RULES = { delai: 7, duree: 14, mois: [12], max: 2, groupes: [
+    ['CELANT Marie', 'CELANT Thomas', 'MATHIEU Perrine'], ['CELANT Marie', 'BOEGEN Estelle', 'VAN RANSBEEK Wendy'],
+    ['CELANT Marie', 'BARDIAUX Romane'], ['BARDIAUX Romane', 'MATHIEU Perrine'], ['BECHET Fanny', 'LECLERCQ Thomas']] };
   function drawRules(R) {
-    if (!R) { $('rgBtn').hidden = true; return; }
+    R = R || RULES;
     const li = [];
     if (R.delai) li.push(`Demande au moins <b>${R.delai} jours</b> à l’avance`);
     if (R.duree) li.push(`Au maximum <b>${R.duree} jours</b> d’affilée`);
@@ -540,6 +544,7 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
       + `<p class="note" style="margin:0">Pour les modifier : onglet « Règles » de ta feuille Google.</p>`;
     $('rgBtn').hidden = false;
   }
+  drawRules();
   $('rgBtn').onclick = () => { const b = $('rgBox'); b.hidden = !b.hidden; $('rgBtn').textContent = b.hidden ? 'Règles en vigueur' : 'Masquer les règles'; };
   function drawCal() {
     if (!calM) { const t = new Date(); calM = new Date(t.getFullYear(), t.getMonth(), 1); }
