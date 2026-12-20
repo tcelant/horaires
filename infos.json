@@ -1,11 +1,76 @@
 {
   "maj": "2026-12-20",
   "saison": {
-    "legumes": ["Chicon", "Chou de Bruxelles", "Poireau", "Céleri-rave", "Panais", "Salsifis", "Topinambour", "Chou rouge", "Chou frisé", "Mâche", "Betterave rouge", "Carotte", "Potiron"],
-    "fruits": ["Pomme", "Poire", "Clémentine", "Mandarine", "Orange", "Kiwi", "Pamplemousse", "Citron", "Litchi"]
+    "legumes": [
+      "Chicon",
+      "Chou de Bruxelles",
+      "Poireau",
+      "Céleri-rave",
+      "Panais",
+      "Salsifis",
+      "Topinambour",
+      "Chou rouge",
+      "Chou frisé",
+      "Mâche",
+      "Betterave rouge",
+      "Carotte",
+      "Potiron"
+    ],
+    "fruits": [
+      "Pomme",
+      "Poire",
+      "Clémentine",
+      "Mandarine",
+      "Orange",
+      "Kiwi",
+      "Pamplemousse",
+      "Citron",
+      "Litchi"
+    ]
   },
-  "finSaison": ["Raisin", "Coing", "Figue", "Châtaigne", "Courgette", "Tomate de pleine terre", "Prune"],
-  "folder": { "titre": "", "periode": "", "items": [] },
+  "finSaison": [
+    "Raisin",
+    "Coing",
+    "Figue",
+    "Châtaigne",
+    "Courgette",
+    "Tomate de pleine terre",
+    "Prune"
+  ],
+  "folder": {
+    "titre": "Folder Spar",
+    "periode": "du 17 décembre au 3 janvier",
+    "items": [
+      {
+        "nom": "Champagne Piper-Heidsieck Brut, Moët & Chandon Impérial Brut, Laurent-Perrier",
+        "prix": "en promotion"
+      },
+      {
+        "nom": "Pâtes De Cecco (500 g), 2e à",
+        "prix": "-50 %"
+      },
+      {
+        "nom": "Karmeliet Tripel (8 x 33 cl), 2e à",
+        "prix": "-50 %"
+      },
+      {
+        "nom": "Croquettes Deli Melo, 2e à",
+        "prix": "-50 %"
+      },
+      {
+        "nom": "Verrines apéro tzatziki, houmous ou saumon (4 pièces)",
+        "prix": "4,99 €"
+      },
+      {
+        "nom": "Maes Pils (24 x 25 cl + consigne)",
+        "prix": "8,95 €"
+      },
+      {
+        "nom": "Knorr pâtes snack, risotto ou spaghettiria",
+        "prix": "2,68 €"
+      }
+    ]
+  },
   "meteo": [
     "Mardi 22 : neige légère (environ 1 cm), verglas possible mardi et mercredi matin.",
     "Jeudi 24 : averses, 5 °C.",
