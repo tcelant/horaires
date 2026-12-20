@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Gérant">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=20261220093729">
+<link rel="stylesheet" href="style.css?v=">
 <style>
 main{max-width:1240px}
 .bar .in{max-width:1240px}
@@ -313,8 +313,8 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
   </div>
 </div>
 
-<script src="config.js?v=20261220093729"></script>
-<script src="horaires.js?v=20261220093729"></script>
+<script src="config.js?v="></script>
+<script src="horaires.js?v="></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -505,7 +505,7 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
   }
   async function rqCall(body) {
     const r = await fetch(RQ_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...body, key: await rqKey() }) });
-    const j = await r.json(); if (!j.ok) throw new Error(j.error || 'refus'); return j;
+    const j = await r.json(); if (!j.ok) { const e = new Error(j.error || 'refus'); e.detail = j.detail || ''; throw e; } return j;
   }
   const longDay = d => { const t = new Date(d + 'T12:00:00').toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); };
   const when = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('fr-BE', { day: 'numeric', month: 'short' }) + ' à ' + d.toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' }); };
@@ -521,7 +521,7 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
     if (!RQ_URL) return;
     $('calMsg').textContent = 'Chargement…';
     try { const j = await rqCall({ action: 'conges' }); cal = j.items || []; if (j.url) { $('calSheet').href = j.url; $('calSheet').hidden = false; } $('calMsg').textContent = ''; }
-    catch (e) { $('calMsg').textContent = e.message === 'action' || e.message === 'serveur' ? 'Le calendrier demande la nouvelle version du script Google (voir les instructions).' : 'Impossible de charger le calendrier des congés.'; }
+    catch (e) { $('calMsg').textContent = e.message === 'action' ? 'Le calendrier demande la nouvelle version du script Google (voir les instructions).' : e.message === 'serveur' ? 'Erreur du script Google : ' + (e.detail || 'inconnue') : 'Impossible de charger le calendrier des congés.'; }
     drawCal();
   }
   function drawCal() {
@@ -572,7 +572,7 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
       ${r.type === 'congé' ? '' : `<div class="rq-cmp"><span class="was">Prévu : ${esc(r.old)}</span><span class="now">Demandé : <b>${esc(r.asked)}</b></span></div>`}
       ${r.comment ? `<p class="rq-com">« ${esc(r.comment)} »</p>` : ''}
       ${open ? `<div class="rq-acts"><button type="button" data-ok="${esc(r.id)}">Valider</button><button type="button" class="danger" data-no="${esc(r.id)}">Refuser</button></div>`
-             : `<div class="rq-acts"><span class="pill ${st ? st[0] : ''}">${st ? st[1] : esc(r.status)}${r.auto ? ' automatiquement (moins de 30 min en plus)' : ''}</span>${r.status !== 'annulée' ? `<button type="button" class="alt small" data-undo="${esc(r.id)}">Remettre en attente</button>` : ''}</div>`}
+             : `<div class="rq-acts"><span class="pill ${st ? st[0] : ''}">${st ? st[1] : esc(r.status)}${r.auto ? ' automatiquement (moins de 30 min en plus)' : r.rule ? ' automatiquement (' + esc(r.rule) + ')' : ''}</span>${r.status !== 'annulée' ? `<button type="button" class="alt small" data-undo="${esc(r.id)}">Remettre en attente</button>` : ''}</div>`}
     </li>`;
   }
   function drawReqs() {

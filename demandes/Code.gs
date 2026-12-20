@@ -52,7 +52,7 @@ function syncConges_(rows) {
   });
   if (c.getRange(1, 6).getValue() !== ENTETES_CONGES[5]) c.getRange(1, 6).setValue(ENTETES_CONGES[5]);
   const m = c.getLastRow() - 1;
-  if (m < 1) { calendrier_(); return; }
+  if (m < 1) { calSur_(); return; }
   c.getRange(2, 1, m, ENTETES_CONGES.length).sort([{ column: 2, ascending: true }, { column: 1, ascending: true }]);
   /* Range la feuille par semaine : numero de semaine en colonne F, et une couleur de fond qui alterne a chaque semaine */
   const du = c.getRange(2, 2, m, 1).getValues();
@@ -68,8 +68,64 @@ function syncConges_(rows) {
   });
   c.getRange(2, 6, m, 1).setValues(lab);
   c.getRange(2, 1, m, 6).setBackgrounds(bg);
-  calendrier_();
+  calSur_();
 }
+/* Le calendrier ne doit jamais bloquer les demandes : en cas d'erreur, on la note dans la cellule A1 */
+function calSur_() {
+  try { calendrier_(); } catch (err) {
+    try { const k = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ONGLET_CAL); if (k) k.getRange(1, 1).setValue('Erreur du calendrier : ' + err); } catch (e2) {}
+  }
+}
+/* ---------- Onglet "Regles" : regles des conges, modifiables a la main ---------- */
+const ONGLET_REGLES = 'R\u00e8gles';
+function feuilleRegles_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let r = ss.getSheetByName(ONGLET_REGLES);
+  if (!r) {
+    r = ss.insertSheet(ONGLET_REGLES);
+    r.getRange(1, 1, 4, 2).setValues([
+      ['R\u00e8gles des cong\u00e9s (modifie les valeurs de la colonne B)', ''],
+      ['D\u00e9lai minimum avant le cong\u00e9 (jours)', 7],
+      ['Dur\u00e9e maximum d\u2019affil\u00e9e (jours)', 14],
+      ['Mois interdits (num\u00e9ros s\u00e9par\u00e9s par des virgules, 12 = d\u00e9cembre)', '12']]);
+    r.getRange(6, 1, 1, 2).setValues([['Ne peuvent pas \u00eatre en cong\u00e9 en m\u00eame temps : personne 1', 'personne 2']]);
+    r.getRange('A1').setFontWeight('bold').setFontSize(12); r.getRange('A6:B6').setFontWeight('bold').setBackground('#e6f3ec');
+    r.setColumnWidth(1, 420); r.setColumnWidth(2, 220); r.getRange('B4').setNumberFormat('@');
+  }
+  const v = r.getRange(2, 2, 3, 1).getValues();
+  const n = Math.max(0, r.getLastRow() - 6);
+  const paires = (n ? r.getRange(7, 1, n, 2).getValues() : []).map(x => [String(x[0] || '').trim(), String(x[1] || '').trim()]).filter(x => x[0] && x[1]);
+  return {
+    delai: Number(v[0][0]) || 0, duree: Number(v[1][0]) || 0,
+    mois: String(v[2][0] || '').split(/[^0-9]+/).map(Number).filter(m => m >= 1 && m <= 12),
+    paires
+  };
+}
+/* Nom compare sans accents ni ordre des mots ; "Fanny" correspond a "BECHET Fanny" */
+const mots_ = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/[^A-Z0-9']+/).filter(Boolean);
+const meme_ = (court, long) => { const a = mots_(court), b = mots_(long); return a.length > 0 && a.every(w => b.indexOf(w) >= 0); };
+/* Verifie une demande de conge ; renvoie la regle enfreinte (pour la feuille), ou '' */
+function regleConge_(nom, from, to, rows) {
+  const R = feuilleRegles_();
+  const tz = 'Europe/Brussels', auj = date_(Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'));
+  const a = date_(from), b = date_(to);
+  const jours = Math.round((b - a) / 864e5) + 1;
+  if (R.delai && Math.round((a - auj) / 864e5) < R.delai) return 'd\u00e9lai < ' + R.delai + ' j';
+  if (R.duree && jours > R.duree) return 'dur\u00e9e > ' + R.duree + ' j';
+  for (let d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) if (R.mois.indexOf(d.getMonth() + 1) >= 0) return 'mois interdit';
+  if (R.paires.length) {
+    const autres = R.paires.filter(p => meme_(p[0], nom) || meme_(p[1], nom)).map(p => meme_(p[0], nom) ? p[1] : p[0]);
+    if (autres.length) {
+      const c = feuilleConges_(), n = c.getLastRow() - 1;
+      const pris = (n > 0 ? c.getRange(2, 1, n, 3).getValues() : []).map(r => ({ name: r[0], from: iso_(r[1]), to: iso_(r[2]) || iso_(r[1]) }));
+      rows.filter(r => r[10] === 'cong\u00e9' && r[8] === 'attente').forEach(r => pris.push({ name: String(r[3]).replace(/^'/, ''), from: iso_(r[4]), to: iso_(r[12]) || iso_(r[4]) }));
+      const x = pris.find(p => p.from && p.from <= to && p.to >= from && autres.some(o => meme_(o, p.name)));
+      if (x) return 'conflit avec ' + x.name;
+    }
+  }
+  return '';
+}
+
 /* ---------- Onglet "Calendrier" : vue lisible, une ligne par semaine, une colonne par jour ----------
    Il est refait automatiquement : ne pas le modifier a la main (modifier l'onglet "Conges"). */
 const ONGLET_CAL = 'Calendrier';
@@ -81,6 +137,8 @@ function calendrier_() {
     .filter(x => x.name && x.from);
   let k = ss.getSheetByName(ONGLET_CAL);
   if (!k) { k = ss.insertSheet(ONGLET_CAL, 0); }
+  k.setFrozenRows(0); k.setFrozenColumns(0);
+  k.getRange(1, 1, Math.max(k.getMaxRows(), 1), Math.max(k.getMaxColumns(), 8)).breakApart();
   k.clear(); k.clearFormats();
   const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
   const tz = 'Europe/Brussels', f = (d, p) => Utilities.formatDate(d, tz, p);
@@ -91,7 +149,7 @@ function calendrier_() {
   const semaines = [];
   for (let l = new Date(lun0); l <= fin; l.setDate(l.getDate() + 7)) semaines.push(new Date(l));
 
-  k.getRange(1, 1, 1, 8).merge().setValue('Calendrier des cong\u00e9s  \u2022  mis \u00e0 jour le ' + f(new Date(), 'dd/MM/yyyy HH:mm') + '  \u2022  pour modifier, utilise l\u2019onglet \u00ab Cong\u00e9s \u00bb')
+  k.getRange(1, 1).setValue('Calendrier des cong\u00e9s  \u2022  mis \u00e0 jour le ' + f(new Date(), 'dd/MM/yyyy HH:mm') + '  \u2022  pour modifier, utilise l\u2019onglet \u00ab Cong\u00e9s \u00bb')
     .setFontSize(10).setFontColor('#5f6b66').setFontStyle('italic');
   k.getRange(2, 1, 1, 8).setValues([['Semaine'].concat(JOURS)])
     .setFontWeight('bold').setFontColor('#ffffff').setBackground('#0a7a3e').setHorizontalAlignment('center').setVerticalAlignment('middle');
@@ -132,7 +190,7 @@ function calendrier_() {
 }
 /* Quand tu modifies l'onglet "Conges" a la main, le calendrier se refait tout seul */
 function onEdit(e) {
-  try { if (e && e.range && e.range.getSheet().getName() === ONGLET_CONGES) calendrier_(); } catch (err) {}
+  try { if (e && e.range && e.range.getSheet().getName() === ONGLET_CONGES) calSur_(); } catch (err) {}
 }
 
 /* 'Semaine 53 (28/12 - 03/01)' : semaine ISO, du lundi au dimanche */
@@ -164,7 +222,7 @@ function doPost(e) {
       return k === b.key;
     };
     const lignes = () => s.getLastRow() > 1 ? s.getRange(2, 1, s.getLastRow() - 1, ENTETES.length).getValues() : [];
-    const vers = r => ({ id: r[0], at: String(r[1]), name: r[3], day: String(r[4]), old: r[5], asked: r[6], comment: r[7], status: r[8], decided: String(r[9]), type: r[10] || 'modification', auto: r[11] === 'auto' });
+    const vers = r => ({ id: r[0], at: String(r[1]), name: r[3], day: String(r[4]), old: r[5], asked: r[6], comment: r[7], status: r[8], decided: String(r[9]), type: r[10] || 'modification', auto: r[11] === 'auto', rule: /^'?r\u00e8gle/.test(String(r[11])) ? String(r[11]).replace(/^'/, '') : '' });
 
     if (b.action === 'submit') {
       if (!b.who || !b.name || !/^\d{4}-\d{2}-\d{2}$/.test(b.day || '')) return reponse_({ ok: false, error: 'incomplet' });
@@ -172,6 +230,16 @@ function doPost(e) {
       if (mine.length >= 20) return reponse_({ ok: false, error: 'trop' });
       const id = Utilities.getUuid();
       const conge = b.type === 'cong\u00e9';
+      if (conge) {
+        const fin = /^\d{4}-\d{2}-\d{2}$/.test(b.end || '') && b.end >= b.day ? b.end : b.day;
+        const regle = regleConge_(String(b.name), b.day, fin, lignes());
+        if (regle) {
+          /* Gardee dans la feuille pour le gerant, refusee automatiquement ; l'employe voit seulement un message general */
+          const now0 = txt_(new Date().toISOString());
+          s.appendRow([id, now0, txt_(b.who, 80), txt_(b.name, 80), txt_(b.day, 10), '', txt_(b.asked), txt_(b.comment, 500), 'refus\u00e9e', now0, 'cong\u00e9', txt_('r\u00e8gle : ' + regle, 120), txt_(fin, 10)]);
+          return reponse_({ ok: false, error: 'regle' });
+        }
+      }
       // Regle du gerant : une modification qui ajoute moins de 30 minutes est refusee automatiquement
       const plus = Number(b.newMin) - Number(b.oldMin);
       const auto = !conge && isFinite(plus) && plus > 0 && plus < 30;
@@ -217,7 +285,7 @@ function doPost(e) {
     }
     return reponse_({ ok: false, error: 'action' });
   } catch (err) {
-    return reponse_({ ok: false, error: 'serveur' });
+    return reponse_({ ok: false, error: 'serveur', detail: String(err && err.message || err).slice(0, 200) });
   } finally {
     lock.releaseLock();
   }
