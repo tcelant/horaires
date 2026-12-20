@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Gérant">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=20261220092520">
+<link rel="stylesheet" href="style.css?v=20261220093729">
 <style>
 main{max-width:1240px}
 .bar .in{max-width:1240px}
@@ -108,14 +108,16 @@ button.danger[data-sure]{background:var(--red);color:#fff}
 #pubMsg,#setMsg{color:var(--ink);font-weight:500}
 .seg-tabs .badge{position:static;margin-left:2px;display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;box-shadow:0 0 0 2px var(--panel);background:var(--red);color:#fff;font-size:11.5px;font-weight:700;vertical-align:1px}
 .cal-nav{display:flex;align-items:center;justify-content:space-between;margin:12px 0 8px}.cal-nav b{font-size:17px;text-transform:capitalize}
-.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-g{display:grid;grid-template-columns:26px repeat(7,minmax(0,1fr));gap:4px}
+.cal-g .wk{font-size:10.5px;font-weight:800;color:var(--brand-ink);display:flex;align-items:center;justify-content:center;background:light-dark(#e6f3ec,#173222);border-radius:8px}
+.cal-w{margin:14px 0 6px;font-size:13px;font-weight:800;color:var(--brand-ink);text-transform:uppercase;letter-spacing:.03em}.cal-w span{font-weight:600;color:var(--mute);text-transform:none;letter-spacing:0}
 .cal-g .h{font-size:11px;font-weight:700;color:var(--mute);text-align:center;padding:2px 0}
 .cal-g .d{min-height:58px;border-radius:10px;background:var(--panel);padding:4px 3px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .cal-g .d.o{visibility:hidden}.cal-g .d.we{opacity:.75}
 .cal-g .d.t{box-shadow:inset 0 0 0 2px var(--brand)}
 .cal-g .n{font-size:12px;font-weight:700;color:var(--mute);padding-left:2px}
 .cal-g .p{display:block;font-size:10.5px;font-weight:800;line-height:1.5;border-radius:6px;color:#fff;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:clip}
-.cal-l{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.cal-l{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .cal-l li{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:12px;padding:9px 12px;font-size:14.5px}
 .cal-l .dot{width:12px;height:12px;border-radius:50%;flex:none}.cal-l .w{flex:1;min-width:0}.cal-l small{display:block;color:var(--mute)}
 a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-radius:12px;padding:6px 12px;font-weight:600;font-size:14px;border:1px solid var(--line);color:var(--ink)}
@@ -231,7 +233,7 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
         <div class="rq-head"><h2 style="margin:0">Calendrier des congés</h2><a class="alt small btnlink" id="calSheet" href="#" target="_blank" rel="noopener" hidden style="white-space:nowrap">Ouvrir la feuille</a></div>
         <div class="cal-nav"><button class="alt small" id="calPrev" type="button" aria-label="Mois précédent">‹</button><b id="calT"></b><button class="alt small" id="calNext" type="button" aria-label="Mois suivant">›</button></div>
         <div class="cal-g" id="calG"></div>
-        <ul class="cal-l" id="calL"></ul>
+        <div id="calL"></div>
         <p class="msg" id="calMsg" role="status"></p>
       </div>
     </div>
@@ -310,8 +312,8 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
   </div>
 </div>
 
-<script src="config.js?v=20261220092520"></script>
-<script src="horaires.js?v=20261220092520"></script>
+<script src="config.js?v=20261220093729"></script>
+<script src="horaires.js?v=20261220093729"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -512,6 +514,7 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
   const calColor = n => { let h = 0; for (const c of H.normName(n)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return CAL_COL[h % CAL_COL.length]; };
   const ini = n => n.split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 3).toUpperCase();
   const isoD = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const weekNo = iso => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - (d.getDay() + 6) % 7 + 3); const j1 = new Date(d.getFullYear(), 0, 4, 12); return 1 + Math.round(((d - j1) / 864e5 - 3 + (j1.getDay() + 6) % 7) / 7); };
   const shortD = iso => new Date(iso + 'T12:00:00').toLocaleDateString('fr-BE', { day: 'numeric', month: 'short' });
   async function loadCal() {
     if (!RQ_URL) return;
@@ -525,19 +528,29 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
     const y = calM.getFullYear(), m = calM.getMonth(), first = isoD(new Date(y, m, 1)), last = isoD(new Date(y, m + 1, 0)), today = isoD(new Date());
     $('calT').textContent = calM.toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' });
     const off = iso => cal.filter(c => c.from <= iso && iso <= c.to);
-    let h = ['Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa', 'Di'].map(d => `<span class="h">${d}</span>`).join('');
+    let h = '<span class="h">S</span>' + ['Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa', 'Di'].map(d => `<span class="h">${d}</span>`).join('');
     const lead = (new Date(y, m, 1).getDay() + 6) % 7;
+    h += `<span class="wk">${weekNo(first)}</span>`;
     for (let i = 0; i < lead; i++) h += '<span class="d o"></span>';
     for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
       const iso = isoD(new Date(y, m, d)), wd = (lead + d - 1) % 7, ps = off(iso);
+      if (wd === 0 && d > 1) h += `<span class="wk">${weekNo(iso)}</span>`;
       h += `<span class="d${wd > 4 ? ' we' : ''}${iso === today ? ' t' : ''}" title="${esc(ps.map(p => p.name).join(', '))}"><span class="n">${d}</span>${ps.slice(0, 3).map(p => `<span class="p" style="background:${calColor(p.name)}">${esc(ini(p.name))}</span>`).join('')}${ps.length > 3 ? `<span class="n">+${ps.length - 3}</span>` : ''}</span>`;
     }
     $('calG').innerHTML = h;
-    const list = cal.filter(c => c.from <= last && c.to >= first).sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : a.name.localeCompare(b.name));
-    $('calL').innerHTML = list.length ? list.map(c => {
+    /* Liste rangée par semaine : chaque semaine du mois qui a des congés, avec les personnes concernées */
+    const item = c => {
       const n = Math.round((new Date(c.to + 'T12:00:00') - new Date(c.from + 'T12:00:00')) / 864e5) + 1;
       return `<li><span class="dot" style="background:${calColor(c.name)}"></span><span class="w"><b>${esc(c.name)}</b><small>${c.from === c.to ? 'le ' + shortD(c.from) : 'du ' + shortD(c.from) + ' au ' + shortD(c.to)} · ${n} jour${n > 1 ? 's' : ''}${c.note ? ' · ' + esc(c.note) : ''}</small></span></li>`;
-    }).join('') : '<li class="note" style="background:none;padding:4px 0">Aucun congé ce mois-ci.</li>';
+    };
+    let out = '';
+    const mon = new Date(y, m, 1 - lead);
+    for (let wk = new Date(mon); isoD(wk) <= last; wk.setDate(wk.getDate() + 7)) {
+      const a = isoD(wk), e = new Date(wk); e.setDate(e.getDate() + 6); const b = isoD(e);
+      const ps = cal.filter(c => c.from <= b && c.to >= a).sort((p, q) => p.from < q.from ? -1 : p.from > q.from ? 1 : p.name.localeCompare(q.name));
+      if (ps.length) out += `<p class="cal-w">Semaine ${weekNo(a)} <span>· du ${shortD(a)} au ${shortD(b)}</span></p><ul class="cal-l">${ps.map(item).join('')}</ul>`;
+    }
+    $('calL').innerHTML = out || '<p class="note" style="margin-top:12px">Aucun congé ce mois-ci.</p>';
   }
   $('calPrev').onclick = () => { calM = new Date(calM.getFullYear(), calM.getMonth() - 1, 1); drawCal(); };
   $('calNext').onclick = () => { calM = new Date(calM.getFullYear(), calM.getMonth() + 1, 1); drawCal(); };

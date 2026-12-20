@@ -8,7 +8,7 @@ const ONGLET = 'Demandes';
 const ENTETES = ['id', 're\u00e7ue le', 'who', 'employ\u00e9', 'jour', 'pr\u00e9vu', 'demand\u00e9', 'commentaire', 'statut', 'd\u00e9cid\u00e9e le', 'type', 'motif', 'fin'];
 /* Calendrier des conges : une ligne par conge accepte. Tu peux aussi ajouter, corriger ou effacer des lignes a la main. */
 const ONGLET_CONGES = 'Cong\u00e9s';
-const ENTETES_CONGES = ['Employ\u00e9', 'Du', 'Au', 'Note', 'Demande (ne pas modifier)'];
+const ENTETES_CONGES = ['Employ\u00e9', 'Du', 'Au', 'Note', 'Demande (ne pas modifier)', 'Semaine (auto)'];
 
 function feuille_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -50,8 +50,34 @@ function syncConges_(rows) {
     if (!from) return;
     c.appendRow([String(r[3]).replace(/^'/, ''), date_(from), date_(to < from ? from : to), String(r[7] || '').replace(/^'/, ''), id]);
   });
+  if (c.getRange(1, 6).getValue() !== ENTETES_CONGES[5]) c.getRange(1, 6).setValue(ENTETES_CONGES[5]);
   const m = c.getLastRow() - 1;
-  if (m > 1) c.getRange(2, 1, m, ENTETES_CONGES.length).sort([{ column: 2, ascending: true }, { column: 1, ascending: true }]);
+  if (m < 1) return;
+  c.getRange(2, 1, m, ENTETES_CONGES.length).sort([{ column: 2, ascending: true }, { column: 1, ascending: true }]);
+  /* Range la feuille par semaine : numero de semaine en colonne F, et une couleur de fond qui alterne a chaque semaine */
+  const du = c.getRange(2, 2, m, 1).getValues();
+  const lab = [], bg = [];
+  let prev = '', band = false;
+  du.forEach(r => {
+    const iso = iso_(r[0]);
+    const w = iso ? semaine_(iso) : '';
+    if (w !== prev) { band = !band; prev = w; }
+    lab.push([w]);
+    const col = band ? '#eaf5ee' : '#ffffff';
+    bg.push([col, col, col, col, col, col]);
+  });
+  c.getRange(2, 6, m, 1).setValues(lab);
+  c.getRange(2, 1, m, 6).setBackgrounds(bg);
+}
+/* 'Semaine 53 (28/12 - 03/01)' : semaine ISO, du lundi au dimanche */
+function semaine_(iso) {
+  const d = date_(iso), lun = new Date(d); lun.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  const dim = new Date(lun); dim.setDate(lun.getDate() + 6);
+  const t = new Date(lun); t.setDate(lun.getDate() + 3);
+  const j1 = new Date(t.getFullYear(), 0, 4);
+  const n = 1 + Math.round(((t - j1) / 864e5 - 3 + (j1.getDay() + 6) % 7) / 7);
+  const f = x => Utilities.formatDate(x, 'Europe/Brussels', 'dd/MM');
+  return 'Semaine ' + n + ' (' + f(lun) + ' - ' + f(dim) + ')';
 }
 function reponse_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 const txt_ = (v, n) => "'" + String(v == null ? '' : v).slice(0, n || 300); // apostrophe = texte tel quel dans la feuille
