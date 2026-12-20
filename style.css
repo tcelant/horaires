@@ -109,7 +109,7 @@ label{display:block;font-weight:600;margin:0 0 6px}
 .day.past{background:transparent;box-shadow:none;border:1px dashed var(--line)}
 .day.past .db>*:not(.dnote){opacity:.42;filter:grayscale(1)}
 .day.past .dh{position:relative;transform:scale(.85);transform-origin:center;color:light-dark(#9aa3a0,#66706c);background:transparent}
-.day.past .dh::after{content:"";position:absolute;left:4px;right:4px;top:50%;height:2.5px;border-radius:2px;background:var(--red);transform:rotate(-28deg)}
+.day.past .dh::after{content:"";position:absolute;top:-5px;right:-5px;width:18px;height:18px;border-radius:50%;background:light-dark(#e3f4e8,#173222) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%230a8a45' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat}
 
 
 .day.today{box-shadow:0 0 0 2px var(--brand-ink),var(--shadow);opacity:1}
