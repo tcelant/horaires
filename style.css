@@ -269,3 +269,17 @@ li.day{position:relative}
 .nbadge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;margin-left:8px;border-radius:999px;background:var(--red);color:#fff;font:700 11.5px Inter,sans-serif;vertical-align:2px}
 .nbadge[hidden]{display:none}
 .pg-b .nbadge{margin-left:6px}
+
+/* Infos importantes */
+.inf-c{background:var(--card);border-radius:18px;padding:16px;box-shadow:var(--shadow);margin-bottom:12px}
+.inf-c h2{margin:0 0 8px;font-size:18px;display:flex;align-items:center;gap:8px}
+.inf-i{font-size:20px}
+.inf-l{margin:10px 0 6px;font-weight:700;font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.inf-s{margin:0 0 8px;color:var(--mute);font-size:14px}
+.inf-chips{display:flex;flex-wrap:wrap;gap:6px}
+.inf-chips span{background:var(--panel);border-radius:999px;padding:5px 11px;font-size:14px;font-weight:500}
+.inf-promo{list-style:none;margin:0;padding:0}
+.inf-promo li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.inf-promo li:last-child{border-bottom:0}
+.inf-promo b{color:var(--red);white-space:nowrap}
+.inf-m{margin:0;padding-left:18px;display:grid;gap:6px;font-size:15px}

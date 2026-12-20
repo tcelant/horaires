@@ -20,7 +20,7 @@
 <body>
 <header class="bar"><div class="in">
   <span class="brand"><img class="logo" src="logo.png" alt="" onerror="this.remove()"><span class="mark" aria-hidden="true"><i></i></span><span class="pg"><button type="button" class="pg-b" id="pgB" aria-haspopup="true" aria-expanded="false" disabled><span id="pgT">Mon horaire</span><span class="rdot" id="pgBadge" style="display:none;width:9px;height:9px;min-width:0;padding:0;border-radius:50%;background:#d42a1e;margin-left:7px;vertical-align:middle;flex:none" aria-label="Nouveau"></span><svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <span class="pg-m" id="pgM" hidden role="menu"><button type="button" role="menuitem" data-pg="view" aria-current="true">Mon horaire</button><button type="button" role="menuitem" data-pg="mreq">Mes demandes<span class="rdot" id="mrBadge" style="display:none;width:9px;height:9px;min-width:0;padding:0;border-radius:50%;background:#d42a1e;margin-left:7px;vertical-align:middle;flex:none" aria-label="Nouveau"></span></button></span></span></span>
+    <span class="pg-m" id="pgM" hidden role="menu"><button type="button" role="menuitem" data-pg="view" aria-current="true">Mon horaire</button><button type="button" role="menuitem" data-pg="infos">Infos importantes</button><button type="button" role="menuitem" data-pg="mreq">Mes demandes<span class="rdot" id="mrBadge" style="display:none;width:9px;height:9px;min-width:0;padding:0;border-radius:50%;background:#d42a1e;margin-left:7px;vertical-align:middle;flex:none" aria-label="Nouveau"></span></button></span></span></span>
   <div class="me" id="me" hidden>
     <button class="avatar" id="av" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Mon compte"></button>
     <div class="menu" id="menu" hidden><p class="mstate" id="pushState">Notifications : vérification…</p><button id="reSub" type="button">Réactiver les notifications</button><button id="adm" type="button" hidden>Espace gérant</button><button id="out" type="button">Changer de code</button></div>
@@ -63,6 +63,11 @@
     </nav>
     <div id="week"></div>
     <p class="note upd" id="upd"></p>
+  </section>
+  <section id="infos" hidden>
+    <h1 class="pg-h">Infos importantes</h1>
+    <p class="note" id="infMaj"></p>
+    <div id="infBox"></div>
   </section>
   <section id="mreq" hidden>
     <div class="mreq-h"><h1 class="pg-h">Mes demandes</h1><button type="button" class="alt small" id="mreqR">Actualiser</button></div>
@@ -270,6 +275,23 @@
   $('rqClose').onclick = () => $('rq').hidden = true;
   $('rq').onclick = e => { if (e.target === $('rq')) $('rq').hidden = true; };
   $('mreqR').onclick = () => loadReqs();
+
+  /* ---------- Infos importantes (infos.json, mis à jour chaque matin) ---------- */
+  const chips = a => `<div class="inf-chips">${a.map(x => `<span>${H.esc(x)}</span>`).join('')}</div>`;
+  async function loadInfos() {
+    let d;
+    try { d = await (await fetch('infos.json?t=' + Date.now(), { cache: 'no-store' })).json(); } catch { $('infBox').innerHTML = '<p class="note">Impossible de charger les infos. Vérifie ta connexion.</p>'; return; }
+    $('infMaj').textContent = d.maj ? 'Mis à jour le ' + new Date(d.maj + 'T12:00:00').toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+    const f = d.folder || {}, s = d.saison || {};
+    $('infBox').innerHTML = `
+      <section class="inf-c"><h2><span class="inf-i">🥕</span>De saison</h2>
+        ${s.legumes && s.legumes.length ? `<p class="inf-l">Légumes</p>${chips(s.legumes)}` : ''}
+        ${s.fruits && s.fruits.length ? `<p class="inf-l">Fruits</p>${chips(s.fruits)}` : ''}</section>
+      ${d.finSaison && d.finSaison.length ? `<section class="inf-c"><h2><span class="inf-i">🍂</span>Fin de saison</h2><p class="inf-s">Viennent de sortir de la saison :</p>${chips(d.finSaison)}</section>` : ''}
+      <section class="inf-c"><h2><span class="inf-i">🏷️</span>${H.esc(f.titre || 'Folder Spar')}</h2>${f.periode ? `<p class="inf-s">${H.esc(f.periode)}</p>` : ''}
+        ${f.items && f.items.length ? `<ul class="inf-promo">${f.items.map(i => `<li><span>${H.esc(i.nom)}</span>${i.prix ? `<b>${H.esc(i.prix)}</b>` : ''}</li>`).join('')}</ul>` : '<p class="inf-s">Les plus grosses promos du folder arrivent bientôt ici.</p>'}</section>
+      ${d.meteo && d.meteo.length ? `<section class="inf-c"><h2><span class="inf-i">🌦️</span>Météo à retenir</h2><ul class="inf-m">${d.meteo.map(m => `<li>${H.esc(m)}</li>`).join('')}</ul></section>` : ''}`;
+  }
   $('mreq').addEventListener('click', async e => {
     const b = e.target.closest('[data-cancel]'); if (!b) return;
     b.disabled = true; b.textContent = '…';
@@ -441,10 +463,11 @@
   let page = 'view';
   const setPage = (pg, keep) => {
     page = pg; $('pgM').hidden = true; $('pgB').setAttribute('aria-expanded', 'false');
-    $('view').hidden = pg !== 'view'; $('mreq').hidden = pg !== 'mreq';
+    $('view').hidden = pg !== 'view'; $('mreq').hidden = pg !== 'mreq'; $('infos').hidden = pg !== 'infos';
+    if (pg === 'infos') loadInfos();
     if (pg === 'mreq' && !keep && data) { markSeen(); loadReqs(); }
     if (data) updBadge();
-    $('pgT').textContent = pg === 'mreq' ? 'Mes demandes' : 'Mon horaire';
+    $('pgT').textContent = pg === 'mreq' ? 'Mes demandes' : pg === 'infos' ? 'Infos importantes' : 'Mon horaire';
     for (const b of $('pgM').querySelectorAll('[data-pg]')) b.setAttribute('aria-current', b.dataset.pg === pg);
     if (!keep) scrollTo({ top: 0 });
   };

@@ -1,0 +1,14 @@
+{
+  "maj": "2026-12-20",
+  "saison": {
+    "legumes": ["Chicon", "Chou de Bruxelles", "Poireau", "Céleri-rave", "Panais", "Salsifis", "Topinambour", "Chou rouge", "Chou frisé", "Mâche", "Betterave rouge", "Carotte", "Potiron"],
+    "fruits": ["Pomme", "Poire", "Clémentine", "Mandarine", "Orange", "Kiwi", "Pamplemousse", "Citron", "Litchi"]
+  },
+  "finSaison": ["Raisin", "Coing", "Figue", "Châtaigne", "Courgette", "Tomate de pleine terre", "Prune"],
+  "folder": { "titre": "", "periode": "", "items": [] },
+  "meteo": [
+    "Mardi 22 : neige légère (environ 1 cm), verglas possible mardi et mercredi matin.",
+    "Jeudi 24 : averses, 5 °C.",
+    "Vendredi 25 (magasin fermé) : sec et brumeux, 7 °C."
+  ]
+}
