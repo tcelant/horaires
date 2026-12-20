@@ -136,7 +136,7 @@ function regleConge_(nom, from, to, rows) {
   R.groupes.forEach(g => { if (g.some(x => meme_(x, nom))) g.forEach(x => { if (!meme_(x, nom)) autres.push(x); }); });
   if (autres.length || R.max) {
     const c = feuilleConges_(), n = c.getLastRow() - 1;
-    const pris = (n > 0 ? c.getRange(2, 1, n, 3).getValues() : []).map(r => ({ name: String(r[0]).trim(), from: iso_(r[1]), to: iso_(r[2]) || iso_(r[1]) }));
+    const pris = (n > 0 ? c.getRange(2, 1, n, 7).getValues() : []).filter(r => !estRepos_(r[6])).map(r => ({ name: String(r[0]).trim(), from: iso_(r[1]), to: iso_(r[2]) || iso_(r[1]) }));
     rows.filter(r => r[10] === 'cong\u00e9' && r[8] === 'attente').forEach(r => pris.push({ name: String(r[3]).replace(/^'/, ''), from: iso_(r[4]), to: iso_(r[12]) || iso_(r[4]) }));
     const chev = pris.filter(p => p.from && p.from <= to && p.to >= from && !meme_(nom, p.name));
     const x = chev.find(p => autres.some(o => meme_(o, p.name)));
