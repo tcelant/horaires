@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=20261220033529">
+<link rel="stylesheet" href="style.css?v=20261220033610">
 <style id="fl-css">
 #flBox .fl-pg{display:block;width:100%;height:auto;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);margin:0 0 12px}
 #flBox .fl-act{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
@@ -32,10 +32,14 @@
 .inf-s{margin:0 0 8px;color:var(--mute);font-size:14px}
 .inf-chips{display:flex;flex-wrap:wrap;gap:6px}
 .inf-chips span{background:var(--panel);border-radius:999px;padding:5px 11px;font-size:14px;font-weight:500}
-.inf-promo{list-style:none;margin:0;padding:0}
-.inf-promo li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
-.inf-promo li:last-child{border-bottom:0}
-.inf-promo b{color:var(--red);white-space:nowrap}
+.inf-promo{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.inf-promo li{display:block;padding:12px 14px;border-radius:12px;background:light-dark(#f4f6f5,#1c2420);min-width:0}
+.inf-promo .pn{display:block;font-weight:700;font-size:15.5px;line-height:1.3;overflow-wrap:anywhere}
+.inf-promo .pf{display:block;font-size:13px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.inf-promo .pb{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:999px;font-weight:800;font-size:14px;line-height:1.3;white-space:nowrap}
+.inf-promo .pb.red{background:#d42a1e;color:#fff}
+.inf-promo .pb.price{background:light-dark(#e3f4e8,#173222);color:light-dark(#0a6a35,#8fdcaa)}
+.inf-promo .pb.soft{background:light-dark(#fff1d6,#3a2c12);color:light-dark(#8a5a00,#f5c56b)}
 .inf-m{margin:0;padding-left:18px;display:grid;gap:6px;font-size:15px}
 </style>
 </head>
@@ -137,8 +141,8 @@
     <button type="button" class="alt" id="cgClose">Fermer</button>
   </form>
 </div>
-<script src="config.js?v=20261220033529"></script>
-<script src="horaires.js?v=20261220033529"></script>
+<script src="config.js?v=20261220033610"></script>
+<script src="horaires.js?v=20261220033610"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -305,6 +309,17 @@
 
   /* ---------- Infos importantes (infos.json, mis à jour chaque matin) ---------- */
   const chips = a => `<div class="inf-chips">${a.map(x => `<span>${H.esc(x)}</span>`).join('')}</div>`;
+  /* Une promo : produit en titre, format en petit, badge de promo clair dessous */
+  function promoHTML(i) {
+    let nom = String(i.nom || '').trim(), promo = String(i.promo || i.prix || '').trim(), fmt = String(i.format || '').trim();
+    const m = nom.match(/,?\s*(\d+e\s*(?:à|a)|1\s*\+\s*1|2\s*\+\s*1)\s*$/i);   /* « …, 2e à » + « -50 % » → « 2e à -50 % » */
+    if (m) { nom = nom.slice(0, m.index).trim(); promo = (m[1] + ' ' + promo).trim(); }
+    const fm = nom.match(/\s*\(([^)]*)\)\s*$/);   /* « (8 x 33 cl) » passe en petit sous le nom */
+    if (fm && !fmt) { fmt = fm[1]; nom = nom.slice(0, fm.index).trim(); }
+    if (/^en promo(tion)?$/i.test(promo)) promo = 'En promo';
+    const cls = /%|\d+e\s*(à|a)|\+/i.test(promo) ? 'red' : /€/.test(promo) ? 'price' : 'soft';
+    return `<li><span class="pn">${H.esc(nom)}</span>${fmt ? `<span class="pf">${H.esc(fmt)}</span>` : ''}${promo ? `<span class="pb ${cls}">${H.esc(promo)}</span>` : ''}</li>`;
+  }
   async function loadInfos() {
     let d;
     try { d = await (await fetch('infos.json?t=' + Date.now(), { cache: 'no-store' })).json(); } catch { $('infBox').innerHTML = '<p class="note">Impossible de charger les infos. Vérifie ta connexion.</p>'; return; }
@@ -316,7 +331,7 @@
         ${s.fruits && s.fruits.length ? `<p class="inf-l">Fruits</p>${chips(s.fruits)}` : ''}</section>
       ${d.finSaison && d.finSaison.length ? `<section class="inf-c"><h2><span class="inf-i">🍂</span>Fin de saison</h2><p class="inf-s">Viennent de sortir de la saison :</p>${chips(d.finSaison)}</section>` : ''}
       <section class="inf-c"><h2><span class="inf-i">🏷️</span>${H.esc(f.titre || 'Folder Spar')}</h2>${f.periode ? `<p class="inf-s">${H.esc(f.periode)}</p>` : ''}
-        ${f.items && f.items.length ? `<ul class="inf-promo">${f.items.map(i => `<li><span>${H.esc(i.nom)}</span>${i.prix ? `<b>${H.esc(i.prix)}</b>` : ''}</li>`).join('')}</ul>` : '<p class="inf-s">Les plus grosses promos du folder arrivent bientôt ici.</p>'}</section>
+        ${f.items && f.items.length ? `<ul class="inf-promo">${f.items.map(promoHTML).join('')}</ul>` : '<p class="inf-s">Les plus grosses promos du folder arrivent bientôt ici.</p>'}</section>
       ${d.meteo && d.meteo.length ? `<section class="inf-c"><h2><span class="inf-i">🌦️</span>Météo à retenir</h2><ul class="inf-m">${d.meteo.map(m => `<li>${H.esc(m)}</li>`).join('')}</ul></section>` : ''}`;
   }
   $('mreq').addEventListener('click', async e => {
