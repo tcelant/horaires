@@ -95,6 +95,10 @@ button.danger:hover{background:color-mix(in srgb,var(--red) 10%,transparent)}
 button.danger[data-sure]{background:var(--red);color:#fff}
 
 /* Import (panneau) */
+.rp-f{display:block;font-size:14px;font-weight:600;margin:0 0 12px}.rp-f select,.rp-f input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;font:inherit;font-weight:400;border:1px solid #cfd8d3;border-radius:10px;background:#fff}
+.rp-row{display:flex;gap:10px}.rp-row .rp-f{flex:1;min-width:0}
+.rp-part{display:flex;gap:6px;margin:0 0 12px}.rp-part label{flex:1}.rp-part input{position:absolute;opacity:0}.rp-part span{display:block;text-align:center;padding:10px 4px;border:1px solid #cfd8d3;border-radius:10px;font-size:14px;font-weight:600}.rp-part input:checked+span{background:#2f6fd6;border-color:#2f6fd6;color:#fff}
+.cal-g .p.rp{background:#fff!important;color:#2f6fd6;box-shadow:inset 0 0 0 1.5px #2f6fd6}.rq-kind.rp{background:#d6e6ff;color:#1d4f9e}
 .sheet{position:fixed;inset:0;z-index:28;background:#0007;display:flex;justify-content:flex-end}
 .panel{background:var(--bg);width:min(520px,100%);height:100%;overflow:auto;padding:18px 18px calc(28px + env(safe-area-inset-bottom));display:grid;gap:14px;align-content:start}
 .panel header{display:flex;justify-content:space-between;align-items:center}
@@ -237,6 +241,7 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
         <div class="cal-g" id="calG"></div>
         <div id="calL"></div>
         <p class="msg" id="calMsg" role="status"></p>
+        <button class="small" id="rpBtn" type="button" style="margin-top:10px;display:block">+ Ajouter une demande de repos</button>
         <button class="alt small" id="rgBtn" type="button" hidden style="margin-top:10px">Règles en vigueur</button>
         <div class="rg" id="rgBox" hidden></div>
       </div>
@@ -300,6 +305,22 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
   </div>
 </div>
 
+<div class="sheet" id="rp" hidden role="dialog" aria-modal="true" aria-labelledby="rpT">
+  <div class="panel">
+    <header><h2 id="rpT">Ajouter un repos</h2><button class="alt small" id="closeRP" type="button" style="flex:none;width:auto">Fermer</button></header>
+    <p class="note" style="margin:0 0 12px">Pour un repos demandé directement à toi. Il s’ajoute à la feuille des congés, en bleu, à part des congés payés. Aucune règle n’est vérifiée.</p>
+    <label class="rp-f">Employé<select id="rpWho"></select></label>
+    <div class="rp-row"><label class="rp-f">Du<input id="rpFrom" type="date"></label><label class="rp-f">Au<input id="rpTo" type="date"></label></div>
+    <div class="rp-part" role="radiogroup" aria-label="Moment">
+      <label><input type="radio" name="rpPart" value="jour" checked><span>Journée</span></label>
+      <label><input type="radio" name="rpPart" value="matin"><span>Matin</span></label>
+      <label><input type="radio" name="rpPart" value="aprem"><span>Après-midi</span></label>
+    </div>
+    <label class="rp-f">Note (facultatif)<input id="rpNote" type="text" maxlength="200" placeholder="ex. rendez-vous médecin"></label>
+    <p class="msg" id="rpMsg" role="status" style="margin:6px 0 0"></p>
+    <button id="rpSend" type="button" style="width:100%">Enregistrer le repos</button>
+  </div>
+</div>
 <div class="sheet" id="fl" hidden role="dialog" aria-modal="true" aria-labelledby="flT">
   <div class="panel">
     <header><h2 id="flT">Importer l’info F&amp;L</h2><button class="alt small" id="closeFL" type="button">Fermer</button></header>
@@ -546,6 +567,35 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
   }
   drawRules();
   $('rgBtn').onclick = () => { const b = $('rgBox'); b.hidden = !b.hidden; $('rgBtn').textContent = b.hidden ? 'Règles en vigueur' : 'Masquer les règles'; };
+  const isRp = c => /^repos/i.test(c.type || '');
+  /* ---------- Repos ajouté par le gérant ---------- */
+  $('rpBtn').onclick = () => {
+    const names = weeks.length ? [...H.groupPeople(weeks, weeks).values()].map(p => p.name).sort((a, b) => a.localeCompare(b)) : FL_DEFAULT;
+    $('rpWho').innerHTML = '<option value="">Choisir…</option>' + names.map(n => `<option>${esc(n)}</option>`).join('');
+    const t = isoD(new Date()); $('rpFrom').value = t; $('rpTo').value = t; $('rpNote').value = ''; $('rpMsg').textContent = '';
+    document.querySelector('[name=rpPart][value=jour]').checked = true; partSync();
+    $('rp').hidden = false;
+  };
+  $('closeRP').onclick = () => { $('rp').hidden = true; };
+  $('rp').addEventListener('click', e => { if (e.target === $('rp')) $('rp').hidden = true; });
+  const partSync = () => { const half = document.querySelector('[name=rpPart]:checked').value !== 'jour'; $('rpTo').disabled = half; if (half) $('rpTo').value = $('rpFrom').value; };
+  document.querySelectorAll('[name=rpPart]').forEach(r => r.onchange = partSync);
+  $('rpFrom').onchange = () => { if (!$('rpTo').value || $('rpTo').value < $('rpFrom').value || $('rpTo').disabled) $('rpTo').value = $('rpFrom').value; };
+  $('rpSend').onclick = async () => {
+    const name = $('rpWho').value, from = $('rpFrom').value, part = document.querySelector('[name=rpPart]:checked').value;
+    const to = part === 'jour' ? ($('rpTo').value || from) : from;
+    if (!name) { $('rpMsg').textContent = 'Choisis l’employé.'; return; }
+    if (!from) { $('rpMsg').textContent = 'Choisis la date.'; return; }
+    if (to < from) { $('rpMsg').textContent = 'La date de fin est avant la date de début.'; return; }
+    $('rpSend').disabled = true; $('rpMsg').textContent = 'Enregistrement…';
+    try {
+      await rqCall({ action: 'repos', name, from, to, part, note: $('rpNote').value.trim() });
+      $('rp').hidden = true; calM = new Date(+from.slice(0, 4), +from.slice(5, 7) - 1, 1); loadCal();
+    } catch (e) {
+      $('rpMsg').textContent = e.message === 'action' ? 'Il faut d’abord mettre à jour le script Google (nouvelle version).' : e.message === 'cle' ? 'Le script ne reconnaît pas ta clé de gérant.' : 'Échec de l’enregistrement. Réessaie.';
+    }
+    $('rpSend').disabled = false;
+  };
   function drawCal() {
     if (!calM) { const t = new Date(); calM = new Date(t.getFullYear(), t.getMonth(), 1); }
     const y = calM.getFullYear(), m = calM.getMonth(), first = isoD(new Date(y, m, 1)), last = isoD(new Date(y, m + 1, 0)), today = isoD(new Date());
@@ -558,13 +608,13 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
     for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
       const iso = isoD(new Date(y, m, d)), wd = (lead + d - 1) % 7, ps = off(iso);
       if (wd === 0 && d > 1) h += `<span class="wk">${weekNo(iso)}</span>`;
-      h += `<span class="d${wd > 4 ? ' we' : ''}${iso === today ? ' t' : ''}" title="${esc(ps.map(p => p.name).join(', '))}"><span class="n">${d}</span>${ps.slice(0, 3).map(p => `<span class="p" style="background:${calColor(p.name)}">${esc(ini(p.name))}</span>`).join('')}${ps.length > 3 ? `<span class="n">+${ps.length - 3}</span>` : ''}</span>`;
+      h += `<span class="d${wd > 4 ? ' we' : ''}${iso === today ? ' t' : ''}" title="${esc(ps.map(p => p.name + (isRp(p) ? ' (' + p.type.toLowerCase() + ')' : '')).join(', '))}"><span class="n">${d}</span>${ps.slice(0, 3).map(p => `<span class="p${isRp(p) ? ' rp' : ''}" style="background:${calColor(p.name)}">${esc(ini(p.name))}${isRp(p) && p.type !== 'Repos' ? '½' : ''}</span>`).join('')}${ps.length > 3 ? `<span class="n">+${ps.length - 3}</span>` : ''}</span>`;
     }
     $('calG').innerHTML = h;
     /* Liste rangée par semaine : chaque semaine du mois qui a des congés, avec les personnes concernées */
     const item = c => {
       const n = Math.round((new Date(c.to + 'T12:00:00') - new Date(c.from + 'T12:00:00')) / 864e5) + 1;
-      return `<li><span class="dot" style="background:${calColor(c.name)}"></span><span class="w"><b>${esc(c.name)}</b><small>${c.from === c.to ? 'le ' + shortD(c.from) : 'du ' + shortD(c.from) + ' au ' + shortD(c.to)} · ${n} jour${n > 1 ? 's' : ''}${c.note ? ' · ' + esc(c.note) : ''}</small></span></li>`;
+      return `<li><span class="dot" style="background:${calColor(c.name)}"></span><span class="w"><b>${esc(c.name)}</b> <span class="rq-kind ${isRp(c) ? 'rp' : 'cg'}">${isRp(c) ? esc(c.type) : 'Congé payé'}</span><small>${c.from === c.to ? 'le ' + shortD(c.from) : 'du ' + shortD(c.from) + ' au ' + shortD(c.to)}${isRp(c) && c.type !== 'Repos' ? '' : ` · ${n} jour${n > 1 ? 's' : ''}`}${c.note ? ' · ' + esc(c.note) : ''}</small></span></li>`;
     };
     let out = '';
     const mon = new Date(y, m, 1 - lead);

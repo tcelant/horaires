@@ -8,7 +8,10 @@ const ONGLET = 'Demandes';
 const ENTETES = ['id', 're\u00e7ue le', 'who', 'employ\u00e9', 'jour', 'pr\u00e9vu', 'demand\u00e9', 'commentaire', 'statut', 'd\u00e9cid\u00e9e le', 'type', 'motif', 'fin'];
 /* Calendrier des conges : une ligne par conge accepte. Tu peux aussi ajouter, corriger ou effacer des lignes a la main. */
 const ONGLET_CONGES = 'Cong\u00e9s';
-const ENTETES_CONGES = ['Employ\u00e9', 'Du', 'Au', 'Note', 'Demande (ne pas modifier)', 'Semaine (auto)'];
+const ENTETES_CONGES = ['Employ\u00e9', 'Du', 'Au', 'Note', 'Demande (ne pas modifier)', 'Semaine (auto)', 'Type'];
+/* Types : 'Cong\u00e9 pay\u00e9' (vide = conge paye), 'Repos', 'Repos matin', 'Repos apr\u00e8s-midi' */
+const estRepos_ = t => /^repos/i.test(String(t || ''));
+const typeCourt_ = t => !estRepos_(t) ? '' : /matin/i.test(t) ? ' (repos matin)' : /apr/i.test(t) ? ' (repos apr\u00e8s-midi)' : ' (repos)';
 
 function feuille_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -48,26 +51,31 @@ function syncConges_(rows) {
     if (have[id]) return;
     const r = ok[id], from = iso_(r[4]), to = iso_(r[12]) || from;
     if (!from) return;
-    c.appendRow([String(r[3]).replace(/^'/, ''), date_(from), date_(to < from ? from : to), String(r[7] || '').replace(/^'/, ''), id]);
+    c.appendRow([String(r[3]).replace(/^'/, ''), date_(from), date_(to < from ? from : to), String(r[7] || '').replace(/^'/, ''), id, '', 'Cong\u00e9 pay\u00e9']);
   });
-  if (c.getRange(1, 6).getValue() !== ENTETES_CONGES[5]) c.getRange(1, 6).setValue(ENTETES_CONGES[5]);
+  for (let h = 6; h <= ENTETES_CONGES.length; h++) if (c.getRange(1, h).getValue() !== ENTETES_CONGES[h - 1]) c.getRange(1, h).setValue(ENTETES_CONGES[h - 1]);
   const m = c.getLastRow() - 1;
   if (m < 1) { calSur_(); return; }
   c.getRange(2, 1, m, ENTETES_CONGES.length).sort([{ column: 2, ascending: true }, { column: 1, ascending: true }]);
   /* Range la feuille par semaine : numero de semaine en colonne F, et une couleur de fond qui alterne a chaque semaine */
-  const du = c.getRange(2, 2, m, 1).getValues();
-  const lab = [], bg = [];
+  /* Repos en bleu (colonne Type), conges payes sur fond vert/blanc qui alterne par semaine */
+  const all = c.getRange(2, 1, m, 7).getValues();
+  const lab = [], bg = [], ty = [];
   let prev = '', band = false;
-  du.forEach(r => {
-    const iso = iso_(r[0]);
+  all.forEach(r => {
+    const iso = iso_(r[1]);
     const w = iso ? semaine_(iso) : '';
     if (w !== prev) { band = !band; prev = w; }
     lab.push([w]);
+    ty.push([r[6] || 'Cong\u00e9 pay\u00e9']);
     const col = band ? '#eaf5ee' : '#ffffff';
-    bg.push([col, col, col, col, col, col]);
+    const row = [col, col, col, col, col, col, estRepos_(r[6]) ? '#d6e6ff' : '#ffe3c2'];
+    if (estRepos_(r[6])) row[0] = '#d6e6ff';
+    bg.push(row);
   });
   c.getRange(2, 6, m, 1).setValues(lab);
-  c.getRange(2, 1, m, 6).setBackgrounds(bg);
+  c.getRange(2, 7, m, 1).setValues(ty);
+  c.getRange(2, 1, m, 7).setBackgrounds(bg);
   calSur_();
 }
 /* Le calendrier ne doit jamais bloquer les demandes : en cas d'erreur, on la note dans la cellule A1 */
@@ -150,8 +158,8 @@ const ONGLET_CAL = 'Calendrier';
 function calendrier_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const c = feuilleConges_(), n = c.getLastRow() - 1;
-  const items = (n > 0 ? c.getRange(2, 1, n, 4).getValues() : [])
-    .map(r => ({ name: String(r[0] || '').trim(), from: iso_(r[1]), to: iso_(r[2]) || iso_(r[1]) }))
+  const items = (n > 0 ? c.getRange(2, 1, n, 7).getValues() : [])
+    .map(r => ({ name: String(r[0] || '').trim(), from: iso_(r[1]), to: iso_(r[2]) || iso_(r[1]), type: r[6] }))
     .filter(x => x.name && x.from);
   let k = ss.getSheetByName(ONGLET_CAL);
   if (!k) { k = ss.insertSheet(ONGLET_CAL, 0); }
@@ -187,14 +195,15 @@ function calendrier_() {
     for (let j = 0; j < 7; j++) {
       const d = new Date(l); d.setDate(l.getDate() + j);
       const iso = f(d, 'yyyy-MM-dd');
-      const qui = items.filter(x => x.from <= iso && iso <= x.to).map(x => x.name);
+      const ql = items.filter(x => x.from <= iso && iso <= x.to);
+      const qui = ql.map(x => x.name + typeCourt_(x.type));
       const head = f(d, 'd') + (d.getDate() === 1 || j === 0 && i === 0 ? ' ' + ['janv.', 'f\u00e9vr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'ao\u00fbt', 'sept.', 'oct.', 'nov.', 'd\u00e9c.'][d.getMonth()] : '');
       const txt = qui.length ? head + '\n' + qui.join('\n') : head;
       let rt = SpreadsheetApp.newRichTextValue().setText(txt).setTextStyle(0, head.length, gris);
       if (qui.length) rt = rt.setTextStyle(head.length + 1, txt.length, nom);
       row.push(rt.build());
       const today = iso === f(auj, 'yyyy-MM-dd');
-      rb.push(qui.length ? '#ffe3c2' : today ? '#cdebd8' : j > 4 ? '#eceff0' : (cur ? '#eef8f1' : (i % 2 ? '#f9fbfa' : '#ffffff')));
+      rb.push(qui.length ? (ql.every(x => estRepos_(x.type)) ? '#d6e6ff' : '#ffe3c2') : today ? '#cdebd8' : j > 4 ? '#eceff0' : (cur ? '#eef8f1' : (i % 2 ? '#f9fbfa' : '#ffffff')));
     }
     rich.push(row); bg.push(rb);
   });
@@ -297,10 +306,20 @@ function doPost(e) {
       syncConges_(lignes());
       const c = feuilleConges_(), n = c.getLastRow() - 1;
       const items = (n > 0 ? c.getRange(2, 1, n, ENTETES_CONGES.length).getValues() : [])
-        .map(r => ({ name: String(r[0] || '').trim(), from: iso_(r[1]), to: iso_(r[2]) || iso_(r[1]), note: String(r[3] || ''), auto: !!r[4] }))
+        .map(r => ({ name: String(r[0] || '').trim(), from: iso_(r[1]), to: iso_(r[2]) || iso_(r[1]), note: String(r[3] || ''), auto: !!r[4], type: String(r[6] || 'Cong\u00e9 pay\u00e9') }))
         .filter(x => x.name && x.from);
       let regles = null; try { regles = feuilleRegles_(); } catch (e2) {}
       return reponse_({ ok: true, items, regles, url: SpreadsheetApp.getActiveSpreadsheet().getUrl() + '#gid=' + c.getSheetId() });
+    }
+    if (b.action === 'repos') {
+      /* Repos ajoute par le gerant (demande faite de vive voix) : pas de verification des regles */
+      if (!gerant()) return reponse_({ ok: false, error: 'cle' });
+      const de = String(b.from || ''), a = String(b.to || b.from || '');
+      if (!b.name || !/^\d{4}-\d{2}-\d{2}$/.test(de) || !/^\d{4}-\d{2}-\d{2}$/.test(a)) return reponse_({ ok: false, error: 'incomplet' });
+      const type = b.part === 'matin' ? 'Repos matin' : b.part === 'aprem' ? 'Repos apr\u00e8s-midi' : 'Repos';
+      feuilleConges_().appendRow([String(b.name).slice(0, 80), date_(de), date_(a < de ? de : a), String(b.note || '').slice(0, 300), '', '', type]);
+      syncConges_(lignes());
+      return reponse_({ ok: true });
     }
     return reponse_({ ok: false, error: 'action' });
   } catch (err) {
