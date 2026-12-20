@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Gérant">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=20261220033610">
+<link rel="stylesheet" href="style.css?v=20261220034332">
 <style>
 main{max-width:1240px}
 .bar .in{max-width:1240px}
@@ -95,7 +95,7 @@ button.danger:hover{background:color-mix(in srgb,var(--red) 10%,transparent)}
 button.danger[data-sure]{background:var(--red);color:#fff}
 
 /* Import (panneau) */
-.sheet{position:fixed;inset:0;z-index:20;background:#0007;display:flex;justify-content:flex-end}
+.sheet{position:fixed;inset:0;z-index:28;background:#0007;display:flex;justify-content:flex-end}
 .panel{background:var(--bg);width:min(520px,100%);height:100%;overflow:auto;padding:18px 18px calc(28px + env(safe-area-inset-bottom));display:grid;gap:14px;align-content:start}
 .panel header{display:flex;justify-content:space-between;align-items:center}
 .drop{display:block;border:2px dashed var(--line);border-radius:16px;padding:26px 16px;text-align:center;background:var(--card);cursor:pointer}
@@ -286,13 +286,13 @@ button.danger[data-sure]{background:var(--red);color:#fff}
     </label>
     <p class="note" style="margin:14px 0 6px">Qui peut le voir dans l’appli :</p>
     <div class="wlist" id="flWho"></div>
-    <button id="flPub" type="button" style="width:100%;margin-top:14px" disabled>Publier l’info F&amp;L</button>
-    <p class="msg" id="flMsg" role="status"></p>
+    <p class="msg" id="flMsg" role="status" style="margin:6px 0 0"></p>
+    <button id="flPub" type="button" style="width:100%" disabled>Publier l’info F&amp;L</button>
   </div>
 </div>
 
-<script src="config.js?v=20261220033610"></script>
-<script src="horaires.js?v=20261220033610"></script>
+<script src="config.js?v=20261220034332"></script>
+<script src="horaires.js?v=20261220034332"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -578,7 +578,7 @@ button.danger[data-sure]{background:var(--red);color:#fff}
   /* Écrit un fichier du dépôt GitHub (contenu texte) */
   async function putRepo(path, text, message) {
     const repo = ls.get('h-repo'), token = ls.get('h-token');
-    if (!repo || !token) throw new Error('Renseigne d’abord le dépôt et le jeton GitHub (menu en haut à droite, Réglages).');
+    if (!repo || !token) throw new Error('Ce téléphone n’a pas encore ton jeton GitHub. Ouvre le menu de ton rond en haut à droite, puis Réglages, et colle le jeton (le même que sur ton ordinateur).');
     const url = `https://api.github.com/repos/${repo}/contents/${path}`;
     const h = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' };
     const cur0 = await fetch(url, { headers: h, cache: 'no-store' });
@@ -595,7 +595,7 @@ button.danger[data-sure]{background:var(--red);color:#fff}
   const flAllowed = () => { try { const v = JSON.parse(ls.get('h-fl-names') || 'null'); return new Set((v || FL_DEFAULT).map(H.normName)); } catch { return new Set(FL_DEFAULT.map(H.normName)); } };
   function drawFLWho() {
     const ok = flAllowed();
-    const ps = weeks.length ? [...H.groupPeople(weeks, weeks).values()].map(p => p.name).sort((a, b) => a.localeCompare(b)) : FL_DEFAULT;
+    const ps = weeks.length ? [...H.groupPeople(weeks, weeks).values()].map(p => p.name).sort((a, b) => (ok.has(H.normName(b)) - ok.has(H.normName(a))) || a.localeCompare(b)) : FL_DEFAULT;
     $('flWho').innerHTML = ps.map(n => `<label><input type="checkbox" value="${esc(n)}"${ok.has(H.normName(n)) ? ' checked' : ''}> ${esc(n)}</label>`).join('');
   }
   async function flStatus() {
