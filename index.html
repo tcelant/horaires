@@ -230,9 +230,12 @@
         <div class="mreq-f"><span>${sent}</span>${r.status === 'attente' && r.id ? `<button type="button" class="linkish" data-cancel="${H.esc(r.id)}">Retirer</button>` : ''}</div></li>`;
     }).join('') + '</ul>';
   }
+  const QUARTS = []; for (let m = 5 * 60; m <= 23 * 60 + 45; m += 15) QUARTS.push({ v: String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'), t: Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0') });
   function addRow(a, b) {
     const v = m => m == null ? '' : String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-    $('rqRows').insertAdjacentHTML('beforeend', `<div class="rq-row"><input type="time" step="900" value="${v(a)}" aria-label="Début"><span>à</span><input type="time" step="900" value="${v(b)}" aria-label="Fin"><button type="button" class="rq-del" aria-label="Retirer cette plage">×</button></div>`);
+    /* Menus déroulants au quart d'heure (plus simple que l'horloge du téléphone) */
+    const sel = (m, lbl) => `<select aria-label="${lbl}"><option value="">--</option>${(m != null && !QUARTS.some(q => q.v === v(m)) ? [...QUARTS, { v: v(m), t: hmn(m) }].sort((x, y) => x.v < y.v ? -1 : 1) : QUARTS).map(q => `<option value="${q.v}"${q.v === v(m) ? ' selected' : ''}>${q.t}</option>`).join('')}</select>`;
+    $('rqRows').insertAdjacentHTML('beforeend', `<div class="rq-row">${sel(a, 'Début')}<span>à</span>${sel(b, 'Fin')}<button type="button" class="rq-del" aria-label="Retirer cette plage">×</button></div>`);
   }
   let rqDay = null;
   function openReq(d) {
@@ -270,7 +273,7 @@
     const type = 'modification';
     if (type === 'modification' && !$('rqOff').checked) {
       for (const r of $('rqRows').querySelectorAll('.rq-row')) {
-        const [a, b] = [...r.querySelectorAll('input')].map(i => i.value);
+        const [a, b] = [...r.querySelectorAll('select')].map(i => i.value);
         if (!a && !b) continue;
         if (!a || !b || toM(b) <= toM(a)) { $('rqMsg').textContent = 'Vérifie les heures : chaque plage a un début et une fin plus tardive.'; return; }
         seg.push([toM(a), toM(b)]);
