@@ -40,9 +40,9 @@ function doPost(e) {
       if (mine.length >= 20) return reponse_({ ok: false, error: 'trop' });
       const id = Utilities.getUuid();
       const conge = b.type === 'cong\u00e9';
-      // Regle du gerant : une modification qui ajoute 30 minutes ou moins est refusee automatiquement
+      // Regle du gerant : une modification qui ajoute moins de 30 minutes est refusee automatiquement
       const plus = Number(b.newMin) - Number(b.oldMin);
-      const auto = !conge && isFinite(plus) && plus > 0 && plus <= 30;
+      const auto = !conge && isFinite(plus) && plus > 0 && plus < 30;
       const now = txt_(new Date().toISOString());
       s.appendRow([id, now, txt_(b.who, 80), txt_(b.name, 80), txt_(b.day, 10), txt_(b.old), txt_(b.asked), txt_(b.comment, 500),
         auto ? 'refus\u00e9e' : 'attente', auto ? now : '', conge ? 'cong\u00e9' : 'modification', auto ? 'auto' : '']);

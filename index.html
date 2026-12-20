@@ -281,10 +281,14 @@
     const day = dayOf(rqDay);
     const asked = $('rqOff').checked ? 'Pas travaillé' : segTxt(seg);
     if (!RQ_URL) { $('rqMsg').textContent = 'Les demandes ne sont pas encore activées par ton responsable.'; return; }
-    $('rqSend').disabled = true; $('rqSend').textContent = 'Envoi…';
-    /* Règle du gérant : 30 minutes en plus ou moins par rapport au prévu = refusé d'office (rien n'est expliqué à l'employé) */
+    /* Règle du gérant : moins de 30 minutes en plus que prévu = demande refusée, avec explication (pile 30 min passe) */
     const oldMin = day ? day.seg.reduce((t, [a, b]) => t + b - a, 0) : 0, newMin = seg.reduce((t, [a, b]) => t + b - a, 0);
-    const autoNo = !$('rqOff').checked && newMin > oldMin && newMin - oldMin <= 30;
+    if (!$('rqOff').checked && newMin > oldMin && newMin - oldMin < 30) {
+      $('rqMsg').textContent = `Demande refusée : tu indiques ${newMin - oldMin} min de plus que prévu. Une modification n’est acceptée qu’à partir de 30 minutes en plus.`;
+      return;
+    }
+    const autoNo = false;
+    $('rqSend').disabled = true; $('rqSend').textContent = 'Envoi…';
     try {
       const j = await rqCall({ action: 'submit', type, who: await who(), name: data.name, day: rqDay, old: segTxt(day ? day.seg : []), asked,
         oldMin, newMin, comment: $('rqCom').value.trim() });
