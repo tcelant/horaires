@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Gérant">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=20261221181219">
+<link rel="stylesheet" href="style.css?v=20261221181348">
 <style>
 main{max-width:1240px}
 .bar .in{max-width:1240px}
@@ -357,8 +357,8 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
   </div>
 </div>
 
-<script src="config.js?v=20261221181219"></script>
-<script src="horaires.js?v=20261221181219"></script>
+<script src="config.js?v=20261221181348"></script>
+<script src="horaires.js?v=20261221181348"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -590,14 +590,12 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
   const isRp = c => /^repos/i.test(c.type || '');
   let soList = [];
   /* Employés = noms écrits normalement (pas en italique) dans leur dernière semaine, présents ces 8 dernières semaines */
+  /* Employés = noms écrits normalement (pas en italique) dans la dernière semaine publiée.
+     Une personne engagée apparaît dès qu'elle est dans un nouvel horaire ; une personne partie disparaît. */
   function employes() {
-    const d = new Date(); d.setDate(d.getDate() - 56); const cut = H.localISO(d);
-    return [...H.groupPeople(weeks, weeks).values()].filter(p => p.weeks.some(w => w.monday >= cut)).filter(p => {
-      const last = p.weeks.reduce((m, w) => w.monday > m.monday ? w : m);
-      const wk = weeks.find(w => w.monday === last.monday);
-      const pp = wk && wk.people.find(x => H.normName(x.name) === H.normName(p.name));
-      return !(pp && pp.etu);
-    }).map(p => p.name).sort((a, b) => a.localeCompare(b));
+    const wk = weeks.filter(w => (w.people || []).length).reduce((m, w) => !m || w.monday > m.monday ? w : m, null);
+    if (!wk) return [];
+    return wk.people.filter(p => !p.etu).map(p => p.name).sort((a, b) => a.localeCompare(b));
   }
   function drawSoldes(list) {
     if (list) soList = list;
