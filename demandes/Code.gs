@@ -332,6 +332,10 @@ function feuilleDroits_(noms) {
   const n = d.getLastRow() - 1;
   const rows = n > 0 ? d.getRange(2, 1, n, 3).getValues() : [];
   const ajout = [];
+  /* Noms connus meme sans liste de l'espace gerant : groupes des regles, onglet Conges, demandes de conge */
+  noms = (noms || []).slice();
+  try { feuilleRegles_().groupes.forEach(g => g.forEach(x => noms.push(x))); } catch (e) {}
+  try { const c = feuilleConges_(), m = c.getLastRow() - 1; if (m > 0) c.getRange(2, 1, m, 1).getValues().forEach(r => noms.push(String(r[0]).trim())); } catch (e) {}
   (noms || []).forEach(x => {
     if (!x || rows.some(r => meme_(r[0], x) && meme_(x, r[0])) || ajout.some(r => r[0] === x)) return;
     ajout.push([x, '', /WENDY|PERRINE|CELANT THOMAS|THOMAS CELANT/.test(mots_(x).join(' ')) ? 4 : 5]);
