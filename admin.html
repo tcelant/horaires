@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Gérant">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=20261221142846">
+<link rel="stylesheet" href="style.css?v=20261221145434">
 <style>
 main{max-width:1240px}
 .bar .in{max-width:1240px}
@@ -97,7 +97,7 @@ button.danger[data-sure]{background:var(--red);color:#fff}
 /* Import (panneau) */
 .rp-f{display:block;font-size:14px;font-weight:600;margin:0 0 12px}.rp-f select,.rp-f input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;font:inherit;font-weight:400;border:1px solid #cfd8d3;border-radius:10px;background:#fff}
 .rp-row{display:flex;gap:10px}.rp-row .rp-f{flex:1;min-width:0}
-.rp-part{display:flex;gap:6px;margin:0 0 12px}.rp-part label{flex:1}.rp-part input{position:absolute;opacity:0}.rp-part span{display:block;text-align:center;padding:10px 4px;border:1px solid #cfd8d3;border-radius:10px;font-size:14px;font-weight:600}.rp-part input:checked+span{background:#2f6fd6;border-color:#2f6fd6;color:#fff}
+.rp-part[hidden]{display:none!important}.rp-part{display:flex;gap:6px;margin:0 0 12px}.rp-part label{flex:1}.rp-part input{position:absolute;opacity:0}.rp-part span{display:block;text-align:center;padding:10px 4px;border:1px solid #cfd8d3;border-radius:10px;font-size:14px;font-weight:600}.rp-part input:checked+span{background:#2f6fd6;border-color:#2f6fd6;color:#fff}
 .cal-g .p.rp{background:#fff!important;color:#2f6fd6;box-shadow:inset 0 0 0 1.5px #2f6fd6}.rq-kind.rp{background:#d6e6ff;color:#1d4f9e}
 .sheet{position:fixed;inset:0;z-index:28;background:#0007;display:flex;justify-content:flex-end}
 .panel{background:var(--bg);width:min(520px,100%);height:100%;overflow:auto;padding:18px 18px calc(28px + env(safe-area-inset-bottom));display:grid;gap:14px;align-content:start}
@@ -241,6 +241,7 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
         <div class="cal-g" id="calG"></div>
         <div id="calL"></div>
         <p class="msg" id="calMsg" role="status"></p>
+        <button class="small" id="cpBtn" type="button" style="margin-top:10px;display:block">+ Ajouter des congés payés</button>
         <button class="small" id="rpBtn" type="button" style="margin-top:10px;display:block">+ Ajouter une demande de repos</button>
         <button class="alt small" id="rgBtn" type="button" hidden style="margin-top:10px">Règles en vigueur</button>
         <div class="rg" id="rgBox" hidden></div>
@@ -308,10 +309,10 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
 <div class="sheet" id="rp" hidden role="dialog" aria-modal="true" aria-labelledby="rpT">
   <div class="panel">
     <header><h2 id="rpT">Ajouter un repos</h2><button class="alt small" id="closeRP" type="button" style="flex:none;width:auto">Fermer</button></header>
-    <p class="note" style="margin:0 0 12px">Pour un repos demandé directement à toi. Il s’ajoute à la feuille des congés, en bleu, à part des congés payés. Aucune règle n’est vérifiée.</p>
+    <p class="note" id="rpInfo" style="margin:0 0 12px">Pour un repos demandé directement à toi. Il s’ajoute à la feuille des congés, en bleu, à part des congés payés. Aucune règle n’est vérifiée.</p>
     <label class="rp-f">Employé<select id="rpWho"></select></label>
     <div class="rp-row"><label class="rp-f">Du<input id="rpFrom" type="date"></label><label class="rp-f">Au<input id="rpTo" type="date"></label></div>
-    <div class="rp-part" role="radiogroup" aria-label="Moment">
+    <div class="rp-part" id="rpPart" role="radiogroup" aria-label="Moment">
       <label><input type="radio" name="rpPart" value="jour" checked><span>Journée</span></label>
       <label><input type="radio" name="rpPart" value="matin"><span>Matin</span></label>
       <label><input type="radio" name="rpPart" value="aprem"><span>Après-midi</span></label>
@@ -337,8 +338,8 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
   </div>
 </div>
 
-<script src="config.js?v=20261221142846"></script>
-<script src="horaires.js?v=20261221142846"></script>
+<script src="config.js?v=20261221145434"></script>
+<script src="horaires.js?v=20261221145434"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -569,21 +570,28 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
   $('rgBtn').onclick = () => { const b = $('rgBox'); b.hidden = !b.hidden; $('rgBtn').textContent = b.hidden ? 'Règles en vigueur' : 'Masquer les règles'; };
   const isRp = c => /^repos/i.test(c.type || '');
   /* ---------- Repos ajouté par le gérant ---------- */
-  $('rpBtn').onclick = () => {
+  let rpMode = 'repos';
+  $('cpBtn').onclick = () => { openRp('cp'); };
+  $('rpBtn').onclick = () => { openRp('repos'); };
+  function openRp(mode) {
+    rpMode = mode; const cp = mode === 'cp';
+    $('rpT').textContent = cp ? 'Ajouter des congés payés' : 'Ajouter un repos';
+    $('rpInfo').textContent = cp ? 'Pour des congés payés donnés directement à toi. Ils s’ajoutent à la feuille des congés comme ceux de l’appli. Aucune règle n’est vérifiée.' : 'Pour un repos demandé directement à toi. Il s’ajoute à la feuille des congés, en bleu, à part des congés payés. Aucune règle n’est vérifiée.';
+    $('rpPart').hidden = cp; $('rpSend').textContent = cp ? 'Enregistrer les congés' : 'Enregistrer le repos';
     const names = weeks.length ? [...H.groupPeople(weeks, weeks).values()].map(p => p.name).sort((a, b) => a.localeCompare(b)) : FL_DEFAULT;
     $('rpWho').innerHTML = '<option value="">Choisir…</option>' + names.map(n => `<option>${esc(n)}</option>`).join('');
     const t = isoD(new Date()); $('rpFrom').value = t; $('rpTo').value = t; $('rpNote').value = ''; $('rpMsg').textContent = '';
     document.querySelector('[name=rpPart][value=jour]').checked = true; partSync();
     $('rp').hidden = false;
-  };
+  }
   $('closeRP').onclick = () => { $('rp').hidden = true; };
   $('rp').addEventListener('click', e => { if (e.target === $('rp')) $('rp').hidden = true; });
   const partSync = () => { const half = document.querySelector('[name=rpPart]:checked').value !== 'jour'; $('rpTo').disabled = half; if (half) $('rpTo').value = $('rpFrom').value; };
   document.querySelectorAll('[name=rpPart]').forEach(r => r.onchange = partSync);
   $('rpFrom').onchange = () => { if (!$('rpTo').value || $('rpTo').value < $('rpFrom').value || $('rpTo').disabled) $('rpTo').value = $('rpFrom').value; };
   $('rpSend').onclick = async () => {
-    const name = $('rpWho').value, from = $('rpFrom').value, part = document.querySelector('[name=rpPart]:checked').value;
-    const to = part === 'jour' ? ($('rpTo').value || from) : from;
+    const name = $('rpWho').value, from = $('rpFrom').value, part = rpMode === 'cp' ? 'cp' : document.querySelector('[name=rpPart]:checked').value;
+    const to = part === 'jour' || part === 'cp' ? ($('rpTo').value || from) : from;
     if (!name) { $('rpMsg').textContent = 'Choisis l’employé.'; return; }
     if (!from) { $('rpMsg').textContent = 'Choisis la date.'; return; }
     if (to < from) { $('rpMsg').textContent = 'La date de fin est avant la date de début.'; return; }

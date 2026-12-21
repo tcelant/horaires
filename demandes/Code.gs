@@ -340,7 +340,7 @@ function doPost(e) {
       if (!gerant()) return reponse_({ ok: false, error: 'cle' });
       const de = String(b.from || ''), a = String(b.to || b.from || '');
       if (!b.name || !/^\d{4}-\d{2}-\d{2}$/.test(de) || !/^\d{4}-\d{2}-\d{2}$/.test(a)) return reponse_({ ok: false, error: 'incomplet' });
-      const type = b.part === 'matin' ? 'Repos matin' : b.part === 'aprem' ? 'Repos apr\u00e8s-midi' : 'Repos';
+      const type = b.part === 'cp' ? 'Cong\u00e9 pay\u00e9' : b.part === 'matin' ? 'Repos matin' : b.part === 'aprem' ? 'Repos apr\u00e8s-midi' : 'Repos';
       feuilleConges_().appendRow([String(b.name).slice(0, 80), date_(de), date_(a < de ? de : a), String(b.note || '').slice(0, 300), '', '', type]);
       syncConges_(lignes());
       return reponse_({ ok: true });
