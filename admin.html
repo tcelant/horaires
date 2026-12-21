@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Gérant">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=20261221150521">
+<link rel="stylesheet" href="style.css?v=20261221150829">
 <style>
 main{max-width:1240px}
 .bar .in{max-width:1240px}
@@ -348,8 +348,8 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
   </div>
 </div>
 
-<script src="config.js?v=20261221150521"></script>
-<script src="horaires.js?v=20261221150521"></script>
+<script src="config.js?v=20261221150829"></script>
+<script src="horaires.js?v=20261221150829"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -580,6 +580,13 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
   $('rgBtn').onclick = () => { const b = $('rgBox'); b.hidden = !b.hidden; $('rgBtn').textContent = b.hidden ? 'Règles en vigueur' : 'Masquer les règles'; };
   const isRp = c => /^repos/i.test(c.type || '');
   /* ---------- Repos ajouté par le gérant ---------- */
+  /* Employés présents dans l'horaire ces 8 dernières semaines (les autres sont seulement cachés des listes) */
+  function activeNames(keep) {
+    const d = new Date(); d.setDate(d.getDate() - 56); const cut = H.localISO(d);
+    return [...H.groupPeople(weeks, weeks).values()]
+      .filter(p => p.weeks.some(w => w.monday >= cut) || (keep && keep.has(H.normName(p.name))))
+      .map(p => p.name);
+  }
   let rpMode = 'repos';
   $('cpBtn').onclick = () => { openRp('cp'); };
   $('rpBtn').onclick = () => { openRp('repos'); };
@@ -588,7 +595,7 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
     $('rpT').textContent = cp ? 'Ajouter des congés payés' : 'Ajouter un repos';
     $('rpInfo').textContent = cp ? 'Pour des congés payés donnés directement à toi. Ils s’ajoutent à la feuille des congés comme ceux de l’appli. Aucune règle n’est vérifiée.' : 'Pour un repos demandé directement à toi. Il s’ajoute à la feuille des congés, en bleu, à part des congés payés. Aucune règle n’est vérifiée.';
     $('rpPart').hidden = cp; $('rpSend').textContent = cp ? 'Enregistrer les congés' : 'Enregistrer le repos';
-    const names = weeks.length ? [...H.groupPeople(weeks, weeks).values()].map(p => p.name).sort((a, b) => a.localeCompare(b)) : FL_DEFAULT;
+    const names = weeks.length ? activeNames().sort((a, b) => a.localeCompare(b)) : FL_DEFAULT;
     $('rpWho').innerHTML = '<option value="">Choisir…</option>' + names.map(n => `<option>${esc(n)}</option>`).join('');
     const t = isoD(new Date()); $('rpFrom').value = t; $('rpTo').value = t; $('rpNote').value = ''; $('rpMsg').textContent = '';
     document.querySelector('[name=rpPart][value=jour]').checked = true; partSync();
@@ -773,7 +780,7 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
   const flAllowed = () => { try { const v = JSON.parse(ls.get('h-fl-names') || 'null'); return new Set((v || FL_DEFAULT).map(H.normName)); } catch { return new Set(FL_DEFAULT.map(H.normName)); } };
   function drawFLWho() {
     const ok = flAllowed();
-    const ps = weeks.length ? [...H.groupPeople(weeks, weeks).values()].map(p => p.name).sort((a, b) => (ok.has(H.normName(b)) - ok.has(H.normName(a))) || a.localeCompare(b)) : FL_DEFAULT;
+    const ps = weeks.length ? activeNames(ok).sort((a, b) => (ok.has(H.normName(b)) - ok.has(H.normName(a))) || a.localeCompare(b)) : FL_DEFAULT;
     $('flWho').innerHTML = ps.map(n => `<label><input type="checkbox" value="${esc(n)}"${ok.has(H.normName(n)) ? ' checked' : ''}> ${esc(n)}</label>`).join('');
   }
   async function flStatus() {
