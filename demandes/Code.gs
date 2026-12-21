@@ -230,6 +230,52 @@ function semaine_(iso) {
   const f = x => Utilities.formatDate(x, 'Europe/Brussels', 'dd/MM');
   return 'Semaine ' + n + ' (' + f(lun) + ' - ' + f(dim) + ')';
 }
+/* ---------- Notes partagees entre collegues d'un meme groupe (onglet "Notes", effacees apres 7 jours) ---------- */
+const ONGLET_NOTES = 'Notes';
+const ENTETES_NOTES = ['id', 'post\u00e9e le', 'de', 'pour', 'note', 'lue le'];
+const ONESIGNAL_APP = 'd378de31-629f-4eee-bc17-9c5204968404';
+const SITE = 'https://tcelant.github.io/horaires/';
+function feuilleNotes_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let n = ss.getSheetByName(ONGLET_NOTES);
+  if (!n) { n = ss.insertSheet(ONGLET_NOTES); n.appendRow(ENTETES_NOTES); n.setFrozenRows(1); n.setColumnWidth(5, 380); }
+  return n;
+}
+/* Collegues avec qui on partage des notes : les personnes des memes groupes de l'onglet Regles */
+function groupeDe_(nom) {
+  const vus = {}, out = [];
+  feuilleRegles_().groupes.forEach(g => {
+    if (!g.some(x => meme_(x, nom))) return;
+    g.forEach(x => { const k = mots_(x).sort().join(' '); if (!meme_(x, nom) && !vus[k]) { vus[k] = 1; out.push(x); } });
+  });
+  return out;
+}
+function notesLignes_(sh) {
+  const n = sh.getLastRow() - 1;
+  const rows = n > 0 ? sh.getRange(2, 1, n, ENTETES_NOTES.length).getValues() : [];
+  const limite = Date.now() - 7 * 864e5;
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const t = new Date(String(rows[i][1]).replace(/^'/, '')).getTime();
+    if (!rows[i][0] || !(t > limite)) { sh.deleteRow(i + 2); rows.splice(i, 1); }
+  }
+  return rows;
+}
+const cleNom_ = nom => 'nid:' + mots_(nom).sort().join(' ');
+const prenom_ = nom => { const m = String(nom).trim().split(/\s+/); return m.length > 1 && m[0] === m[0].toUpperCase() ? m.slice(1).join(' ') : m[0]; };
+/* Notification a une seule personne ; il faut la cle OneSignal dans les proprietes du script (ONESIGNAL_KEY) */
+function pousse_(nom, titre, texte) {
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const key = props.getProperty('ONESIGNAL_KEY'), nid = props.getProperty(cleNom_(nom));
+    if (!key || !nid) return;
+    UrlFetchApp.fetch('https://api.onesignal.com/notifications', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { Authorization: 'Key ' + key },
+      payload: JSON.stringify({ app_id: ONESIGNAL_APP, target_channel: 'push', include_aliases: { external_id: [nid] },
+        headings: { fr: titre, en: titre }, contents: { fr: texte, en: texte }, url: SITE + '#notes' })
+    });
+  } catch (e) {}
+}
 function reponse_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 const txt_ = (v, n) => "'" + String(v == null ? '' : v).slice(0, n || 300); // apostrophe = texte tel quel dans la feuille
 
@@ -303,6 +349,37 @@ function doPost(e) {
         if (ce.some(p => autres.some(o => meme_(o, p.name))) || (R.max && Object.keys(qui).length + 1 > R.max)) bloques.push(iso);
       }
       return reponse_({ ok: true, mine, bloques, delai: R.delai, mois: R.mois });
+    }
+    if (b.action === 'notes') {
+      if (!b.who || !b.name) return reponse_({ ok: false });
+      const nom = String(b.name);
+      if (/^e[0-9a-f]{24}$/.test(String(b.nid || ''))) props.setProperty(cleNom_(nom), String(b.nid));
+      const rows = notesLignes_(feuilleNotes_());
+      const notes = rows.filter(r => meme_(r[2], nom) || meme_(r[3], nom)).map(r => ({
+        id: r[0], at: String(r[1]).replace(/^'/, ''), from: String(r[2]).replace(/^'/, ''), to: String(r[3]).replace(/^'/, ''),
+        text: String(r[4]).replace(/^'/, ''), read: String(r[5]).replace(/^'/, ''), mine: meme_(r[2], nom) && mots_(r[2]).length === mots_(nom).length }));
+      return reponse_({ ok: true, peers: groupeDe_(nom), notes });
+    }
+    if (b.action === 'note') {
+      if (!b.who || !b.name || !b.to || !String(b.text || '').trim()) return reponse_({ ok: false });
+      const nom = String(b.name), to = groupeDe_(nom).find(x => meme_(x, b.to) || meme_(b.to, x));
+      if (!to) return reponse_({ ok: false, error: 'groupe' });
+      const sh = feuilleNotes_(); notesLignes_(sh);
+      const id = Utilities.getUuid(), texte = String(b.text).trim().slice(0, 500);
+      sh.appendRow([id, txt_(new Date().toISOString()), txt_(nom, 80), txt_(to, 80), txt_(texte, 500), '']);
+      pousse_(to, 'Note de ' + prenom_(nom), texte.slice(0, 140));
+      return reponse_({ ok: true, id, to });
+    }
+    if (b.action === 'lu') {
+      if (!b.who || !b.name || !b.id) return reponse_({ ok: false });
+      const nom = String(b.name), sh = feuilleNotes_(), rows = notesLignes_(sh);
+      const i = rows.findIndex(r => r[0] === b.id && meme_(r[3], nom));
+      if (i < 0) return reponse_({ ok: false });
+      if (!rows[i][5]) {
+        sh.getRange(i + 2, 6).setValue(txt_(new Date().toISOString()));
+        pousse_(String(rows[i][2]).replace(/^'/, ''), prenom_(nom) + ' a lu ta note', String(rows[i][4]).replace(/^'/, '').slice(0, 120));
+      }
+      return reponse_({ ok: true });
     }
     if (b.action === 'cancel') {
       const all = lignes();

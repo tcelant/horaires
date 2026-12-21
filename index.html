@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=20261221142846">
+<link rel="stylesheet" href="style.css?v=20261221161357">
 <style id="tb-css">
 .pg-b{pointer-events:none}.pg-b .chev,#pgBadge{display:none!important}.pg-m{display:none!important}
 .tb{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;background:var(--card);border-radius:20px 20px 0 0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px #00000014,0 0 0 1px var(--line)}
@@ -112,6 +112,18 @@ body.has-tb .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
     <p class="note" id="flMaj"></p>
     <div id="flBox"></div>
   </section>
+  <section id="notes" hidden>
+    <div class="mreq-h"><h1 class="pg-h">Notes partagées</h1><button type="button" class="alt small" id="ntR">Actualiser</button></div>
+    <form class="nt-new" id="ntF" novalidate>
+      <label class="nt-l">Pour<select id="ntTo"></select></label>
+      <textarea id="ntTxt" rows="3" maxlength="500" placeholder="Ta note, par exemple : demain, Chelsea arrivera 10 minutes en retard."></textarea>
+      <p class="msg" id="ntMsg" role="status"></p>
+      <button type="submit" id="ntSend">Envoyer la note</button>
+    </form>
+    <h2 class="nt-h">Reçues</h2><ul class="nt-list" id="ntIn"></ul>
+    <h2 class="nt-h">Envoyées</h2><ul class="nt-list" id="ntOut"></ul>
+    <p class="note nt-foot">Les notes disparaissent automatiquement 7 jours après leur envoi.</p>
+  </section>
   <section id="mreq" hidden>
     <div class="mreq-h"><h1 class="pg-h">Mes demandes</h1><button type="button" class="alt small" id="mreqR">Actualiser</button></div>
     <button type="button" class="cg-btn" id="cgOpen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Demander un congé payé</button>
@@ -122,6 +134,7 @@ body.has-tb .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
   <button type="button" data-pg="view" aria-current="true"><svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3M8 17h6"/></svg><span>Horaire</span></button>
   <button type="button" data-pg="infos"><svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.1"/></svg><span>Infos</span></button>
   <button type="button" data-pg="fl" id="tbFL" hidden><svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20c-4.5 0-7.5-3-7.5-7.2C4.5 8.6 7.6 6 12 6s7.5 2.6 7.5 6.8C19.5 17 16.5 20 12 20z"/><path d="M12 6c0-2 1-3.2 2.8-3.5M9.5 6.6C9 5 9.8 3.8 11.2 3.6"/></svg><span>F&amp;L</span></button>
+  <button type="button" data-pg="notes" id="tbNotes" hidden><svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-7l-4.5 3.5v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z"/><path d="M8 9h8M8 12.5h5"/></svg><span>Notes</span><i class="tb-dot" id="tbNDot" style="display:none"></i></button>
   <button type="button" data-pg="mreq"><svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13.5V6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7"/><path d="M4 13.5h4.5l1.5 2.5h4l1.5-2.5H20V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg><span>Demandes</span><i class="tb-dot" id="tbDot" style="display:none"></i></button>
 </nav>
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shT">
@@ -165,6 +178,21 @@ body.has-tb .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
     <button type="button" class="alt" id="cgClose">Fermer</button>
   </form>
 </div>
+<style id="nt-css">
+.nt-new{background:var(--card);border-radius:16px;padding:14px;margin:6px 0 18px;box-shadow:0 0 0 1px var(--line)}
+.nt-l{display:block;font-size:14px;font-weight:600;margin-bottom:8px}.nt-l select{display:block;width:100%;margin-top:4px}
+.nt-new textarea{display:block;width:100%;box-sizing:border-box;margin:4px 0 6px;padding:10px 12px;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:12px;background:var(--bg,#f4f6f5);color:var(--ink);resize:vertical}
+.nt-h{font-size:16px;margin:18px 0 8px}
+.nt-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.nt-i{background:var(--card);border-radius:14px;padding:12px 14px;box-shadow:0 0 0 1px var(--line)}
+.nt-i.new{box-shadow:0 0 0 2px #d42a1e}
+.nt-top{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute)}.nt-top b{color:var(--ink);font-size:14.5px}
+.nt-t{margin:6px 0 8px;white-space:pre-wrap;font-size:15.5px;line-height:1.4}
+.nt-f{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+.nt-ok{color:#0b7a3e;font-weight:700}.nt-wait{color:var(--mute)}
+.nt-f button{width:auto;min-height:36px;padding:0 16px;margin:0}
+.nt-empty{color:var(--mute);font-size:14px}.nt-foot{margin:18px 0 0}
+</style>
 <style id="cgc-css">
 .cgc{margin:10px 0 12px;padding:10px;border:1px solid #dfe6e2;border-radius:14px;background:#fff}
 .cgc-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.cgc-nav b{font-size:15px;text-transform:capitalize}
@@ -181,8 +209,8 @@ body.has-tb .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 .cgc-leg i.me{background:#0b7a3e}.cgc-leg i.att{background:#f4b860}.cgc-leg i.x{background:repeating-linear-gradient(135deg,#e3e6e4 0 3px,#c9ceca 3px 6px)}
 .cgc-m{margin:6px 0 0;font-size:12px;color:#6b7a72;min-height:0}.cgc-m:empty{display:none}
 </style>
-<script src="config.js?v=20261221142846"></script>
-<script src="horaires.js?v=20261221142846"></script>
+<script src="config.js?v=20261221161357"></script>
+<script src="horaires.js?v=20261221161357"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -642,12 +670,13 @@ body.has-tb .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 
   const setPage = (pg, keep) => {
     page = pg; $('pgM').hidden = true; $('pgB').setAttribute('aria-expanded', 'false');
-    $('view').hidden = pg !== 'view'; $('mreq').hidden = pg !== 'mreq'; $('infos').hidden = pg !== 'infos'; $('flp').hidden = pg !== 'fl';
+    $('view').hidden = pg !== 'view'; $('mreq').hidden = pg !== 'mreq'; $('infos').hidden = pg !== 'infos'; $('flp').hidden = pg !== 'fl'; $('notes').hidden = pg !== 'notes';
     if (pg === 'infos') loadInfos();
     if (pg === 'fl') loadFL();
+    if (pg === 'notes') loadNotes(true);
     if (pg === 'mreq' && !keep && data) { markSeen(); loadReqs(); }
     if (data) updBadge();
-    $('pgT').textContent = pg === 'mreq' ? 'Mes demandes' : pg === 'infos' ? 'Infos importantes' : pg === 'fl' ? 'Info F&L' : 'Mon horaire';
+    $('pgT').textContent = pg === 'notes' ? 'Notes partagées' : pg === 'mreq' ? 'Mes demandes' : pg === 'infos' ? 'Infos importantes' : pg === 'fl' ? 'Info F&L' : 'Mon horaire';
     for (const b of document.querySelectorAll('#pgM [data-pg], #tb [data-pg]')) b.setAttribute('aria-current', b.dataset.pg === pg);
     if (!keep) scrollTo({ top: 0 });
   };
@@ -669,7 +698,7 @@ body.has-tb .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
         if (quiet) store.set(null);
         return;
       }
-      data = r.data; store.set(r.code); show(); checkFL(r.code); if (window.__linkPush) window.__linkPush();
+      data = r.data; store.set(r.code); show(); checkFL(r.code); if (window.__linkPush) window.__linkPush(); loadNotes(false).then(() => { if (location.hash === '#notes' && !$('tbNotes').hidden) setPage('notes'); });
     } catch (e) {
       $('err').textContent = 'Impossible de charger l’horaire. Vérifie ta connexion et réessaie.';
     } finally { $('go').disabled = false; $('go').textContent = 'Voir mon horaire'; }
@@ -719,12 +748,61 @@ body.has-tb .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 
   /* Relie l'abonnement aux notifications à la personne (identifiant anonyme tiré de son code),
      pour pouvoir lui envoyer une notification à elle seule */
+  async function notifId() {
+    const code = store.get(); if (!code) return '';
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('notif:' + H.normCode(code))));
+    return 'e' + Array.from(h.slice(0, 12), b => b.toString(16).padStart(2, '0')).join('');
+  }
+  /* ---------- Notes partagées entre collègues d'un même groupe ---------- */
+  let notes = [], peers = [];
+  const ntWhen = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' }) + ' à ' + d.toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' }); };
+  async function loadNotes(showErr) {
+    if (!RQ_URL || !data) return;
+    try {
+      const j = await rqCall({ action: 'notes', who: await who(), name: data.name, nid: await notifId() });
+      notes = j.notes || []; peers = j.peers || [];
+      $('tbNotes').hidden = !peers.length && !notes.length;
+      $('ntMsg').textContent = '';
+    } catch { if (showErr) $('ntMsg').textContent = 'Impossible de charger les notes. Vérifie ta connexion.'; }
+    drawNotes();
+  }
+  function drawNotes() {
+    const unread = notes.filter(n => !n.mine && !n.read);
+    $('tbNDot').style.display = unread.length ? '' : 'none';
+    const cur = $('ntTo').value;
+    $('ntTo').innerHTML = '<option value="">Choisir…</option>' + peers.map(p => `<option${p === cur ? ' selected' : ''}>${H.esc(p)}</option>`).join('');
+    const by = (a, b) => a.at < b.at ? 1 : -1;
+    const inc = notes.filter(n => !n.mine).sort(by), out = notes.filter(n => n.mine).sort(by);
+    $('ntIn').innerHTML = inc.length ? inc.map(n => `<li class="nt-i${n.read ? '' : ' new'}"><div class="nt-top"><b>De ${H.esc(n.from)}</b><span>${ntWhen(n.at)}</span></div><p class="nt-t">${H.esc(n.text)}</p><div class="nt-f">${n.read ? '<span class="nt-ok">✓ Lu</span>' : `<span class="nt-wait">Nouvelle</span><button type="button" data-lu="${H.esc(n.id)}">J’ai lu</button>`}</div></li>`).join('') : '<li class="nt-empty">Aucune note reçue.</li>';
+    $('ntOut').innerHTML = out.length ? out.map(n => `<li class="nt-i"><div class="nt-top"><b>Pour ${H.esc(n.to)}</b><span>${ntWhen(n.at)}</span></div><p class="nt-t">${H.esc(n.text)}</p><div class="nt-f">${n.read ? `<span class="nt-ok">✓ Lu le ${ntWhen(n.read)}</span>` : '<span class="nt-wait">Pas encore lu</span>'}</div></li>`).join('') : '<li class="nt-empty">Aucune note envoyée.</li>';
+  }
+  $('ntR').onclick = () => loadNotes(true);
+  $('ntIn').onclick = async e => {
+    const b = e.target.closest('[data-lu]'); if (!b) return;
+    b.disabled = true;
+    try { await rqCall({ action: 'lu', who: await who(), name: data.name, id: b.dataset.lu }); const n = notes.find(x => x.id === b.dataset.lu); if (n) n.read = new Date().toISOString(); drawNotes(); }
+    catch { b.disabled = false; $('ntMsg').textContent = 'Échec. Réessaie.'; }
+  };
+  $('ntF').onsubmit = async e => {
+    e.preventDefault();
+    const to = $('ntTo').value, text = $('ntTxt').value.trim();
+    if (!to) { $('ntMsg').textContent = 'Choisis à qui envoyer la note.'; return; }
+    if (!text) { $('ntMsg').textContent = 'Écris ta note.'; return; }
+    $('ntSend').disabled = true; $('ntMsg').textContent = 'Envoi…';
+    try {
+      const j = await rqCall({ action: 'note', who: await who(), name: data.name, to, text });
+      notes.push({ id: j.id, at: new Date().toISOString(), from: data.name, to: j.to || to, text, read: '', mine: true });
+      $('ntTxt').value = ''; $('ntMsg').textContent = ''; drawNotes(); toast('Note envoyée.');
+    } catch { $('ntMsg').textContent = 'Envoi impossible. Réessaie.'; }
+    $('ntSend').disabled = false;
+  };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && data) loadNotes(false); });
+
   async function linkPush() {
     const code = store.get();
     if (!os || !code) return;
     try {
-      const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('notif:' + H.normCode(code))));
-      const id = 'e' + Array.from(h.slice(0, 12), b => b.toString(16).padStart(2, '0')).join('');
+      const id = await notifId();
       if (os.User.externalId !== id) await os.login(id);
     } catch (e) { console.warn('OneSignal login', e); }
   }
