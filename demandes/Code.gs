@@ -232,7 +232,7 @@ function semaine_(iso) {
 }
 /* ---------- Notes partagees entre collegues d'un meme groupe (onglet "Notes", effacees apres 7 jours) ---------- */
 const ONGLET_NOTES = 'Notes';
-const ENTETES_NOTES = ['id', 'post\u00e9e le', 'de', 'pour', 'note', 'lue le'];
+const ENTETES_NOTES = ['id', 'post\u00e9e le', 'de', 'pour', 'note', 'lu par'];
 const ONESIGNAL_APP = 'd378de31-629f-4eee-bc17-9c5204968404';
 const SITE = 'https://tcelant.github.io/horaires/';
 function feuilleNotes_() {
@@ -241,14 +241,48 @@ function feuilleNotes_() {
   if (!n) { n = ss.insertSheet(ONGLET_NOTES); n.appendRow(ENTETES_NOTES); n.setFrozenRows(1); n.setColumnWidth(5, 380); }
   return n;
 }
-/* Collegues avec qui on partage des notes : les personnes des memes groupes de l'onglet Regles */
-function groupeDe_(nom) {
-  const vus = {}, out = [];
-  feuilleRegles_().groupes.forEach(g => {
-    if (!g.some(x => meme_(x, nom))) return;
-    g.forEach(x => { const k = mots_(x).sort().join(' '); if (!meme_(x, nom) && !vus[k]) { vus[k] = 1; out.push(x); } });
-  });
-  return out;
+/* Groupes des notes (onglet "Groupes notes", independant des groupes de conges) */
+const ONGLET_GN = 'Groupes notes';
+function groupesNotes_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let g = ss.getSheetByName(ONGLET_GN);
+  if (!g) {
+    g = ss.insertSheet(ONGLET_GN);
+    g.getRange(1, 1, 1, 2).setValues([['Groupe', 'Membres (un nom par case, vers la droite)']]).setFontWeight('bold');
+    g.setFrozenRows(1); g.setColumnWidth(1, 180);
+    const v = [['Responsables', 'CELANT Marie', 'MATHIEU Perrine', 'CELANT Thomas'],
+      ['F&L et cr\u00e8merie', 'BECHET Fanny', 'LECLERCQ Thomas', 'CELANT Thomas'],
+      ['Traiteur', 'CELANT Marie', 'BOEGEN Estelle', ''],
+      ['Charcuterie', 'CELANT Marie', 'MATHIEU Perrine', 'BARDIAUX Romane']];
+    g.getRange(2, 1, v.length, 4).setValues(v);
+  }
+  const n = g.getLastRow() - 1;
+  return (n > 0 ? g.getRange(2, 1, n, Math.max(2, g.getLastColumn())).getValues() : [])
+    .map(r => ({ nom: String(r[0]).trim(), membres: r.slice(1).map(x => String(x).trim()).filter(Boolean) }))
+    .filter(x => x.nom && x.membres.length);
+}
+const estMoi_ = (a, b) => meme_(a, b) && meme_(b, a);
+/* Groupes dont on fait partie, et collegues de ces groupes */
+function contactsDe_(nom) {
+  const gs = groupesNotes_().filter(g => g.membres.some(x => estMoi_(x, nom)));
+  const vus = {}, gens = [];
+  gs.forEach(g => g.membres.forEach(x => { const k = mots_(x).sort().join(' '); if (!estMoi_(x, nom) && !vus[k]) { vus[k] = 1; gens.push(x); } }));
+  return { groupes: gs, gens };
+}
+const PREFIXE_G = 'Groupe : ';
+/* Destinataires d'une note : les membres du groupe (sauf l'auteur), ou la personne */
+function destinataires_(pour, de, gs) {
+  if (String(pour).indexOf(PREFIXE_G) === 0) {
+    const g = (gs || groupesNotes_()).find(x => x.nom === String(pour).slice(PREFIXE_G.length));
+    return g ? g.membres.filter(x => !estMoi_(x, de)) : [];
+  }
+  return [String(pour)];
+}
+/* Colonne "lu par" : "NOM=date;NOM=date" (ancien format : une date seule = lu par le destinataire) */
+function lecteurs_(v, pour) {
+  const t = String(v || '').replace(/^'/, '').trim(); if (!t) return [];
+  if (t.indexOf('=') < 0) return [{ name: String(pour), at: t }];
+  return t.split(';').filter(Boolean).map(x => { const i = x.lastIndexOf('='); return { name: x.slice(0, i), at: x.slice(i + 1) }; });
 }
 function notesLignes_(sh) {
   const n = sh.getLastRow() - 1;
@@ -424,30 +458,47 @@ function doPost(e) {
       if (!b.who || !b.name) return reponse_({ ok: false });
       const nom = String(b.name);
       if (/^e[0-9a-f]{24}$/.test(String(b.nid || ''))) props.setProperty(cleNom_(nom), String(b.nid));
-      const rows = notesLignes_(feuilleNotes_());
-      const notes = rows.filter(r => meme_(r[2], nom) || meme_(r[3], nom)).map(r => ({
-        id: r[0], at: String(r[1]).replace(/^'/, ''), from: String(r[2]).replace(/^'/, ''), to: String(r[3]).replace(/^'/, ''),
-        text: String(r[4]).replace(/^'/, ''), read: String(r[5]).replace(/^'/, ''), mine: meme_(r[2], nom) && mots_(r[2]).length === mots_(nom).length }));
-      return reponse_({ ok: true, peers: groupeDe_(nom), notes });
+      const ct = contactsDe_(nom), gs = groupesNotes_(), rows = notesLignes_(feuilleNotes_());
+      const notes = [];
+      rows.forEach(r => {
+        const de = String(r[2]).replace(/^'/, ''), pour = String(r[3]).replace(/^'/, '');
+        const dest = destinataires_(pour, de, gs), lus = lecteurs_(r[5], pour);
+        const mine = estMoi_(de, nom), pourMoi = dest.some(x => estMoi_(x, nom));
+        if (!mine && !pourMoi) return;
+        const moi = lus.find(l => estMoi_(l.name, nom));
+        notes.push({ id: r[0], at: String(r[1]).replace(/^'/, ''), from: de, to: pour.replace(PREFIXE_G, ''), group: pour.indexOf(PREFIXE_G) === 0,
+          text: String(r[4]).replace(/^'/, ''), mine, read: moi ? moi.at : '', readers: lus,
+          pending: dest.filter(x => !lus.some(l => estMoi_(l.name, x))) });
+      });
+      return reponse_({ ok: true, groups: ct.groupes.map(g => ({ nom: g.nom, membres: g.membres.filter(x => !estMoi_(x, nom)) })), peers: ct.gens, notes });
     }
     if (b.action === 'note') {
       if (!b.who || !b.name || !b.to || !String(b.text || '').trim()) return reponse_({ ok: false });
-      const nom = String(b.name), to = groupeDe_(nom).find(x => meme_(x, b.to) || meme_(b.to, x));
-      if (!to) return reponse_({ ok: false, error: 'groupe' });
+      const nom = String(b.name), ct = contactsDe_(nom);
+      let pour = '';
+      if (b.group) { const g = ct.groupes.find(x => x.nom === String(b.to)); if (g) pour = PREFIXE_G + g.nom; }
+      else pour = ct.gens.find(x => estMoi_(x, b.to)) || '';
+      if (!pour) return reponse_({ ok: false, error: 'groupe' });
       const sh = feuilleNotes_(); notesLignes_(sh);
       const id = Utilities.getUuid(), texte = String(b.text).trim().slice(0, 500);
-      sh.appendRow([id, txt_(new Date().toISOString()), txt_(nom, 80), txt_(to, 80), txt_(texte, 500), '']);
-      pousse_(to, 'Note de ' + prenom_(nom), texte.slice(0, 140));
-      return reponse_({ ok: true, id, to });
+      sh.appendRow([id, txt_(new Date().toISOString()), txt_(nom, 80), txt_(pour, 120), txt_(texte, 500), '']);
+      const titre = 'Note de ' + prenom_(nom) + (b.group ? ' (' + String(b.to) + ')' : '');
+      destinataires_(pour, nom).forEach(x => pousse_(x, titre, texte.slice(0, 140)));
+      return reponse_({ ok: true, id, to: pour.replace(PREFIXE_G, ''), pending: destinataires_(pour, nom) });
     }
     if (b.action === 'lu') {
       if (!b.who || !b.name || !b.id) return reponse_({ ok: false });
       const nom = String(b.name), sh = feuilleNotes_(), rows = notesLignes_(sh);
-      const i = rows.findIndex(r => r[0] === b.id && meme_(r[3], nom));
+      const i = rows.findIndex(r => r[0] === b.id);
       if (i < 0) return reponse_({ ok: false });
-      if (!rows[i][5]) {
-        sh.getRange(i + 2, 6).setValue(txt_(new Date().toISOString()));
-        pousse_(String(rows[i][2]).replace(/^'/, ''), prenom_(nom) + ' a lu ta note', String(rows[i][4]).replace(/^'/, '').slice(0, 120));
+      const de = String(rows[i][2]).replace(/^'/, ''), pour = String(rows[i][3]).replace(/^'/, '');
+      const dest = destinataires_(pour, de), moi = dest.find(x => estMoi_(x, nom));
+      if (!moi) return reponse_({ ok: false });
+      const lus = lecteurs_(rows[i][5], pour);
+      if (!lus.some(l => estMoi_(l.name, nom))) {
+        lus.push({ name: moi, at: new Date().toISOString() });
+        sh.getRange(i + 2, 6).setValue(txt_(lus.map(l => l.name + '=' + l.at).join(';'), 2000));
+        pousse_(de, prenom_(nom) + ' a lu ta note', String(rows[i][4]).replace(/^'/, '').slice(0, 120));
       }
       return reponse_({ ok: true });
     }

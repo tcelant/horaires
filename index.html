@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=20261221172650">
+<link rel="stylesheet" href="style.css?v=20261221172756">
 <style id="tb-css">
 .pg-b{pointer-events:none}.pg-b .chev,#pgBadge{display:none!important}.pg-m{display:none!important}
 .tb{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;background:var(--card);border-radius:20px 20px 0 0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px #00000014,0 0 0 1px var(--line)}
@@ -191,7 +191,7 @@ body.has-tb .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 .nt-top{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute)}.nt-top b{color:var(--ink);font-size:14.5px}
 .nt-t{margin:6px 0 8px;white-space:pre-wrap;font-size:15.5px;line-height:1.4}
 .nt-f{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
-.nt-ok{color:#0b7a3e;font-weight:700}.nt-wait{color:var(--mute)}
+.nt-ok{color:#0b7a3e;font-weight:700}.nt-g{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;background:light-dark(#e6f3ec,#173222);color:#0b7a3e;font-size:12px;font-weight:700}.nt-fs{flex-direction:column;align-items:flex-start;gap:2px}.nt-wait{color:var(--mute)}
 .nt-f button{width:auto;min-height:36px;padding:0 16px;margin:0}
 .nt-empty{color:var(--mute);font-size:14px}.nt-foot{margin:18px 0 0}
 </style>
@@ -215,8 +215,8 @@ body.has-tb .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 .cgc-leg i.me{background:#0b7a3e}.cgc-leg i.att{background:#f4b860}.cgc-leg i.x{background:repeating-linear-gradient(135deg,#e3e6e4 0 3px,#c9ceca 3px 6px)}
 .cgc-m{margin:6px 0 0;font-size:12px;color:#6b7a72;min-height:0}.cgc-m:empty{display:none}
 </style>
-<script src="config.js?v=20261221172650"></script>
-<script src="horaires.js?v=20261221172650"></script>
+<script src="config.js?v=20261221172756"></script>
+<script src="horaires.js?v=20261221172756"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -775,14 +775,14 @@ body.has-tb .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
     return 'e' + Array.from(h.slice(0, 12), b => b.toString(16).padStart(2, '0')).join('');
   }
   /* ---------- Notes partagées entre collègues d'un même groupe ---------- */
-  let notes = [], peers = [];
+  let notes = [], peers = [], groups = [];
   const ntWhen = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' }) + ' à ' + d.toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' }); };
   async function loadNotes(showErr) {
     if (!RQ_URL || !data) return;
     try {
       const j = await rqCall({ action: 'notes', who: await who(), name: data.name, nid: await notifId() });
-      notes = j.notes || []; peers = j.peers || [];
-      $('tbNotes').hidden = !peers.length && !notes.length;
+      notes = j.notes || []; peers = j.peers || []; groups = j.groups || [];
+      $('tbNotes').hidden = !peers.length && !groups.length && !notes.length;
       $('ntMsg').textContent = '';
     } catch { if (showErr) $('ntMsg').textContent = 'Impossible de charger les notes. Vérifie ta connexion.'; }
     drawNotes();
@@ -791,11 +791,18 @@ body.has-tb .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
     const unread = notes.filter(n => !n.mine && !n.read);
     $('tbNDot').style.display = unread.length ? '' : 'none';
     const cur = $('ntTo').value;
-    $('ntTo').innerHTML = '<option value="">Choisir…</option>' + peers.map(p => `<option${p === cur ? ' selected' : ''}>${H.esc(p)}</option>`).join('');
+    $('ntTo').innerHTML = '<option value="">Choisir…</option>'
+      + (groups.length ? '<optgroup label="Groupes">' + groups.map(g => { const v = 'g:' + g.nom; return `<option value="${H.esc(v)}"${v === cur ? ' selected' : ''}>${H.esc(g.nom)} (${g.membres.length} pers.)</option>`; }).join('') + '</optgroup>' : '')
+      + (peers.length ? '<optgroup label="Une seule personne">' + peers.map(p => { const v = 'p:' + p; return `<option value="${H.esc(v)}"${v === cur ? ' selected' : ''}>${H.esc(p)}</option>`; }).join('') + '</optgroup>' : '');
     const by = (a, b) => a.at < b.at ? 1 : -1;
     const inc = notes.filter(n => !n.mine).sort(by), out = notes.filter(n => n.mine).sort(by);
-    $('ntIn').innerHTML = inc.length ? inc.map(n => `<li class="nt-i${n.read ? '' : ' new'}"><div class="nt-top"><b>De ${H.esc(n.from)}</b><span>${ntWhen(n.at)}</span></div><p class="nt-t">${H.esc(n.text)}</p><div class="nt-f">${n.read ? '<span class="nt-ok">✓ Lu</span>' : `<span class="nt-wait">Nouvelle</span><button type="button" data-lu="${H.esc(n.id)}">J’ai lu</button>`}</div></li>`).join('') : '<li class="nt-empty">Aucune note reçue.</li>';
-    $('ntOut').innerHTML = out.length ? out.map(n => `<li class="nt-i"><div class="nt-top"><b>Pour ${H.esc(n.to)}</b><span>${ntWhen(n.at)}</span></div><p class="nt-t">${H.esc(n.text)}</p><div class="nt-f">${n.read ? `<span class="nt-ok">✓ Lu le ${ntWhen(n.read)}</span>` : '<span class="nt-wait">Pas encore lu</span>'}</div></li>`).join('') : '<li class="nt-empty">Aucune note envoyée.</li>';
+    const pren = n => { const m = String(n).trim().split(/\s+/); return m.length > 1 && m[0] === m[0].toUpperCase() ? m.slice(1).join(' ') : m[0]; };
+    $('ntIn').innerHTML = inc.length ? inc.map(n => `<li class="nt-i${n.read ? '' : ' new'}"><div class="nt-top"><b>De ${H.esc(n.from)}</b><span>${ntWhen(n.at)}</span></div>${n.group ? `<div class="nt-g">Groupe ${H.esc(n.to)}</div>` : ''}<p class="nt-t">${H.esc(n.text)}</p><div class="nt-f">${n.read ? '<span class="nt-ok">✓ Lu</span>' : `<span class="nt-wait">Nouvelle</span><button type="button" data-lu="${H.esc(n.id)}">J’ai lu</button>`}</div></li>`).join('') : '<li class="nt-empty">Aucune note reçue.</li>';
+    $('ntOut').innerHTML = out.length ? out.map(n => {
+      const rd = (n.readers || []).map(r => pren(r.name)), pd = (n.pending || []).map(pren);
+      const st = !pd.length && rd.length ? `<span class="nt-ok">✓ Lu${n.group ? ' par tous' : ''}</span>` : (rd.length ? `<span class="nt-ok">✓ Lu par ${H.esc(rd.join(', '))}</span>` : '') + (pd.length ? `<span class="nt-wait">Pas encore lu${n.group ? ' : ' + H.esc(pd.join(', ')) : ''}</span>` : '');
+      return `<li class="nt-i"><div class="nt-top"><b>Pour ${n.group ? 'le groupe ' : ''}${H.esc(n.to)}</b><span>${ntWhen(n.at)}</span></div><p class="nt-t">${H.esc(n.text)}</p><div class="nt-f nt-fs">${st}</div></li>`;
+    }).join('') : '<li class="nt-empty">Aucune note envoyée.</li>';
   }
   $('ntR').onclick = () => loadNotes(true);
   $('ntIn').onclick = async e => {
@@ -806,13 +813,13 @@ body.has-tb .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
   };
   $('ntF').onsubmit = async e => {
     e.preventDefault();
-    const to = $('ntTo').value, text = $('ntTxt').value.trim();
+    const sel = $('ntTo').value, group = sel.startsWith('g:'), to = sel.slice(2), text = $('ntTxt').value.trim();
     if (!to) { $('ntMsg').textContent = 'Choisis à qui envoyer la note.'; return; }
     if (!text) { $('ntMsg').textContent = 'Écris ta note.'; return; }
     $('ntSend').disabled = true; $('ntMsg').textContent = 'Envoi…';
     try {
-      const j = await rqCall({ action: 'note', who: await who(), name: data.name, to, text });
-      notes.push({ id: j.id, at: new Date().toISOString(), from: data.name, to: j.to || to, text, read: '', mine: true });
+      const j = await rqCall({ action: 'note', who: await who(), name: data.name, to, group, text });
+      notes.push({ id: j.id, at: new Date().toISOString(), from: data.name, to: j.to || to, group, text, read: '', mine: true, readers: [], pending: j.pending || [] });
       $('ntTxt').value = ''; $('ntMsg').textContent = ''; drawNotes(); toast('Note envoyée.');
     } catch { $('ntMsg').textContent = 'Envoi impossible. Réessaie.'; }
     $('ntSend').disabled = false;
