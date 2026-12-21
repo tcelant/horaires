@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=20261221161357">
+<link rel="stylesheet" href="style.css?v=20261221170219">
 <style id="tb-css">
 .pg-b{pointer-events:none}.pg-b .chev,#pgBadge{display:none!important}.pg-m{display:none!important}
 .tb{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;background:var(--card);border-radius:20px 20px 0 0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px #00000014,0 0 0 1px var(--line)}
@@ -127,6 +127,7 @@ body.has-tb .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
   <section id="mreq" hidden>
     <div class="mreq-h"><h1 class="pg-h">Mes demandes</h1><button type="button" class="alt small" id="mreqR">Actualiser</button></div>
     <button type="button" class="cg-btn" id="cgOpen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Demander un congé payé</button>
+    <p class="cg-solde" id="cgSolde" hidden></p>
     <div id="mreqList"></div>
   </section>
 </main>
@@ -165,6 +166,7 @@ body.has-tb .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
   <form class="sheet-in rq" id="cgF" novalidate>
     <h2 id="cgT">Demande de congé payé</h2>
     <div class="rq-info"><b style="display:block;font-size:18px;line-height:1.3;font-weight:800;margin-bottom:4px">Uniquement pour les congés payés.</b> Pour une demande de repos, une maladie, un congé sans solde ou un autre motif, adresse-toi directement à ton responsable.</div>
+    <p class="cg-solde" id="cgSolde2" hidden></p>
     <div class="cgc" id="cgCal">
       <div class="cgc-nav"><button type="button" class="alt" id="cgcPrev" aria-label="Mois précédent">‹</button><b id="cgcT"></b><button type="button" class="alt" id="cgcNext" aria-label="Mois suivant">›</button></div>
       <div class="cgc-g" id="cgcG"></div>
@@ -193,6 +195,10 @@ body.has-tb .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 .nt-f button{width:auto;min-height:36px;padding:0 16px;margin:0}
 .nt-empty{color:var(--mute);font-size:14px}.nt-foot{margin:18px 0 0}
 </style>
+<style id="solde-css">
+.cg-solde{margin:10px 0 4px;padding:10px 14px;border-radius:14px;background:light-dark(#e6f3ec,#173222);color:var(--ink);font-size:14.5px;line-height:1.35}
+.cg-solde b{font-size:20px;color:var(--brand-ink,#0b7a3e)}.cg-solde small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+</style>
 <style id="cgc-css">
 .cgc{margin:10px 0 12px;padding:10px;border:1px solid #dfe6e2;border-radius:14px;background:#fff}
 .cgc-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.cgc-nav b{font-size:15px;text-transform:capitalize}
@@ -209,8 +215,8 @@ body.has-tb .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 .cgc-leg i.me{background:#0b7a3e}.cgc-leg i.att{background:#f4b860}.cgc-leg i.x{background:repeating-linear-gradient(135deg,#e3e6e4 0 3px,#c9ceca 3px 6px)}
 .cgc-m{margin:6px 0 0;font-size:12px;color:#6b7a72;min-height:0}.cgc-m:empty{display:none}
 </style>
-<script src="config.js?v=20261221161357"></script>
-<script src="horaires.js?v=20261221161357"></script>
+<script src="config.js?v=20261221170219"></script>
+<script src="horaires.js?v=20261221170219"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -474,12 +480,26 @@ body.has-tb .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
     }
     $('cgcG').innerHTML = h;
   }
+  function drawSolde(so) {
+    for (const id of ['cgSolde', 'cgSolde2']) {
+      const el = $(id); if (!el) continue;
+      if (!so) { el.hidden = true; continue; }
+      const j = n => n + ' jour' + (Math.abs(n) > 1 ? 's' : '');
+      el.innerHTML = `Congés payés à placer en ${so.annee} : <b>${j(so.reste)}</b> sur ${so.droit}` + `<small>${j(so.pris)} déjà placé${so.pris > 1 ? 's' : ''}${so.attente ? ` · ${j(so.attente)} en attente de réponse` : ''}</small>`;
+      el.hidden = false;
+    }
+  }
+  async function loadSolde() {
+    if (!RQ_URL || !data) return;
+    try { const j = await rqCall({ action: 'pris', who: await who(), name: data.name }); drawSolde(j.solde); } catch {}
+  }
   async function loadCgc() {
     $('cgcMsg').textContent = '';
     if (!RQ_URL || !data) return drawCgc();
     try {
       const j = await rqCall({ action: 'pris', who: await who(), name: data.name });
       cgc = { mine: j.mine || [], bloques: new Set(j.bloques || []), delai: j.delai || 0, mois: j.mois || [] };
+      drawSolde(j.solde);
     } catch { $('cgcMsg').textContent = 'Les jours déjà pris n’ont pas pu être chargés.'; }
     drawCgc();
   }
@@ -674,7 +694,7 @@ body.has-tb .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
     if (pg === 'infos') loadInfos();
     if (pg === 'fl') loadFL();
     if (pg === 'notes') loadNotes(true);
-    if (pg === 'mreq' && !keep && data) { markSeen(); loadReqs(); }
+    if (pg === 'mreq' && !keep && data) { markSeen(); loadReqs(); loadSolde(); }
     if (data) updBadge();
     $('pgT').textContent = pg === 'notes' ? 'Notes partagées' : pg === 'mreq' ? 'Mes demandes' : pg === 'infos' ? 'Infos importantes' : pg === 'fl' ? 'Info F&L' : 'Mon horaire';
     for (const b of document.querySelectorAll('#pgM [data-pg], #tb [data-pg]')) b.setAttribute('aria-current', b.dataset.pg === pg);

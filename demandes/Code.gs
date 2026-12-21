@@ -276,6 +276,74 @@ function pousse_(nom, titre, texte) {
     });
   } catch (e) {}
 }
+/* ---------- Compteur de conges payes (onglet "Droits") ----------
+   Regles de decompte donnees par Thomas (decembre 2026), a ne pas perdre :
+   - on compte l'annee civile ; seuls les conges payes comptent (pas les repos) ;
+   - samedi et dimanche ne comptent jamais : une semaine complete du lundi au vendredi = 5 jours, pas 7 ;
+   - un jour ferie dans la periode ne compte pas en conge paye (il est compte en ferie) ;
+   - certaines personnes (Wendy, Perrine) ont une semaine complete qui compte 4 jours :
+     colonne "Jours par semaine complete" de l'onglet Droits ; on decompte alors au plus ce nombre
+     de jours par semaine, moins les feries de cette semaine. */
+const ONGLET_DROITS = 'Droits';
+function feuilleDroits_(noms) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let d = ss.getSheetByName(ONGLET_DROITS);
+  if (!d) {
+    d = ss.insertSheet(ONGLET_DROITS);
+    d.getRange(1, 1, 1, 3).setValues([['Employ\u00e9', 'Droit annuel (jours de cong\u00e9 pay\u00e9)', 'Jours par semaine compl\u00e8te']]).setFontWeight('bold');
+    d.setFrozenRows(1); d.setColumnWidth(1, 200); d.setColumnWidth(2, 240); d.setColumnWidth(3, 200);
+    d.getRange(1, 5).setValue('Une semaine compl\u00e8te (lundi-vendredi) compte 5 jours, ou le nombre de la colonne C. Samedi, dimanche et jours f\u00e9ri\u00e9s ne comptent pas.');
+  }
+  const n = d.getLastRow() - 1;
+  const rows = n > 0 ? d.getRange(2, 1, n, 3).getValues() : [];
+  const ajout = [];
+  (noms || []).forEach(x => {
+    if (!x || rows.some(r => meme_(r[0], x) && meme_(x, r[0])) || ajout.some(r => r[0] === x)) return;
+    ajout.push([x, '', /WENDY|PERRINE/.test(mots_(x).join(' ')) ? 4 : 5]);
+  });
+  if (ajout.length) { d.getRange(d.getLastRow() + 1, 1, ajout.length, 3).setValues(ajout); rows.push.apply(rows, ajout); }
+  return rows.filter(r => String(r[0]).trim()).map(r => ({ name: String(r[0]).trim(), droit: r[1] === '' ? null : Number(r[1]), semaine: Number(r[2]) || 5 }));
+}
+/* Annee du compteur : l'annee en cours, et deja l'annee suivante a partir de decembre (pas de conge en decembre) */
+const anneeConges_ = () => { const d = new Date(); return d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(); };
+/* Jours feries belges de l'annee (fixes + Paques) */
+function feries_(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mois = Math.floor((h + l - 7 * m + 114) / 31), jour = ((h + l - 7 * m + 114) % 31) + 1;
+  const paques = new Date(y, mois - 1, jour, 12), plus = k2 => { const x = new Date(paques); x.setDate(x.getDate() + k2); return x; };
+  const z = n2 => String(n2).padStart(2, '0'), s = x => x.getFullYear() + '-' + z(x.getMonth() + 1) + '-' + z(x.getDate());
+  return [y + '-01-01', s(plus(1)), y + '-05-01', s(plus(39)), s(plus(50)), y + '-07-21', y + '-08-15', y + '-11-01', y + '-11-11', y + '-12-25'];
+}
+/* Jours de conge paye decomptes pour une periode, limites a l'annee y */
+function compteJours_(from, to, semaine, y) {
+  const fer = {}; feries_(y).forEach(x => fer[x] = 1);
+  const z = n2 => String(n2).padStart(2, '0'), s = x => x.getFullYear() + '-' + z(x.getMonth() + 1) + '-' + z(x.getDate());
+  const debut = from < y + '-01-01' ? y + '-01-01' : from, fin = to > y + '-12-31' ? y + '-12-31' : to;
+  if (debut > fin) return 0;
+  const parSemaine = {};
+  for (let d = date_(debut); s(d) <= fin; d.setDate(d.getDate() + 1)) {
+    const wd = (d.getDay() + 6) % 7; if (wd > 4) continue;
+    const lun = new Date(d); lun.setDate(lun.getDate() - wd); const k = s(lun);
+    const w = parSemaine[k] || (parSemaine[k] = { ouvres: 0, feries: 0 });
+    if (fer[s(d)]) w.feries++; else w.ouvres++;
+  }
+  let total = 0;
+  Object.keys(parSemaine).forEach(k => { const w = parSemaine[k]; total += Math.min(w.ouvres, Math.max(0, semaine - w.feries)); });
+  return total;
+}
+/* Solde d'une personne pour l'annee y : conges acceptes (onglet Conges) et demandes en attente */
+function solde_(nom, droits, y, rows) {
+  const dr = droits.find(r => meme_(r.name, nom) && meme_(nom, r.name)) || droits.find(r => meme_(r.name, nom));
+  if (!dr || dr.droit == null || isNaN(dr.droit)) return null;
+  const c = feuilleConges_(), n = c.getLastRow() - 1;
+  let pris = 0, attente = 0;
+  (n > 0 ? c.getRange(2, 1, n, 7).getValues() : []).filter(r => !estRepos_(r[6]) && String(r[0]).trim() && meme_(nom, String(r[0])) && meme_(String(r[0]), nom))
+    .forEach(r => { pris += compteJours_(iso_(r[1]), iso_(r[2]) || iso_(r[1]), dr.semaine, y); });
+  (rows || []).filter(r => r[10] === 'cong\u00e9' && r[8] === 'attente' && meme_(nom, String(r[3]).replace(/^'/, '')))
+    .forEach(r => { attente += compteJours_(iso_(r[4]), iso_(r[12]) || iso_(r[4]), dr.semaine, y); });
+  return { annee: y, droit: dr.droit, pris, attente, reste: dr.droit - pris, semaine: dr.semaine };
+}
 function reponse_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 const txt_ = (v, n) => "'" + String(v == null ? '' : v).slice(0, n || 300); // apostrophe = texte tel quel dans la feuille
 
@@ -348,7 +416,8 @@ function doPost(e) {
         const qui = {}; ce.forEach(p => { qui[mots_(p.name).sort().join(' ')] = 1; });
         if (ce.some(p => autres.some(o => meme_(o, p.name))) || (R.max && Object.keys(qui).length + 1 > R.max)) bloques.push(iso);
       }
-      return reponse_({ ok: true, mine, bloques, delai: R.delai, mois: R.mois });
+      let solde = null; try { solde = solde_(nom, feuilleDroits_(), anneeConges_(), rows); } catch (e3) {}
+      return reponse_({ ok: true, mine, bloques, delai: R.delai, mois: R.mois, solde });
     }
     if (b.action === 'notes') {
       if (!b.who || !b.name) return reponse_({ ok: false });
@@ -410,7 +479,11 @@ function doPost(e) {
         .map(r => ({ name: String(r[0] || '').trim(), from: iso_(r[1]), to: iso_(r[2]) || iso_(r[1]), note: String(r[3] || ''), auto: !!r[4], type: String(r[6] || 'Cong\u00e9 pay\u00e9') }))
         .filter(x => x.name && x.from);
       let regles = null; try { regles = feuilleRegles_(); } catch (e2) {}
-      return reponse_({ ok: true, items, regles, url: SpreadsheetApp.getActiveSpreadsheet().getUrl() + '#gid=' + c.getSheetId() });
+      let soldes = []; try {
+        const y = anneeConges_(), droits = feuilleDroits_((b.noms || []).map(String)), rws = lignes();
+        soldes = droits.map(d => ({ name: d.name, solde: solde_(d.name, droits, y, rws) }));
+      } catch (e3) {}
+      return reponse_({ ok: true, items, regles, soldes, url: SpreadsheetApp.getActiveSpreadsheet().getUrl() + '#gid=' + c.getSheetId() });
     }
     if (b.action === 'repos') {
       /* Repos ajoute par le gerant (demande faite de vive voix) : pas de verification des regles */
