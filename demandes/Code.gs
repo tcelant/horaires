@@ -541,6 +541,19 @@ function doPost(e) {
       } catch (e3) {}
       return reponse_({ ok: true, items, regles, soldes, url: SpreadsheetApp.getActiveSpreadsheet().getUrl() + '#gid=' + c.getSheetId() });
     }
+    if (b.action === 'droit') {
+      /* Le gerant saisit le droit annuel et la semaine (5 ou 4 jours) d'une personne */
+      if (!gerant()) return reponse_({ ok: false, error: 'cle' });
+      const nom = String(b.name || '').trim().slice(0, 80); if (!nom) return reponse_({ ok: false });
+      feuilleDroits_([nom]);
+      const d = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ONGLET_DROITS), n = d.getLastRow() - 1;
+      const rows = n > 0 ? d.getRange(2, 1, n, 1).getValues() : [];
+      const i = rows.findIndex(r => estMoi_(String(r[0]), nom));
+      const droit = b.droit === '' || b.droit == null ? '' : Math.max(0, Math.min(60, Number(b.droit) || 0));
+      const sem = Number(b.semaine) === 4 ? 4 : 5;
+      if (i >= 0) d.getRange(i + 2, 2, 1, 2).setValues([[droit, sem]]);
+      return reponse_({ ok: true, solde: solde_(nom, feuilleDroits_(), anneeConges_(), lignes()) });
+    }
     if (b.action === 'repos') {
       /* Repos ajoute par le gerant (demande faite de vive voix) : pas de verification des regles */
       if (!gerant()) return reponse_({ ok: false, error: 'cle' });
