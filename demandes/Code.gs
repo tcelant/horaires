@@ -279,9 +279,10 @@ function pousse_(nom, titre, texte) {
 /* ---------- Compteur de conges payes (onglet "Droits") ----------
    Regles de decompte donnees par Thomas (decembre 2026), a ne pas perdre :
    - on compte l'annee civile ; seuls les conges payes comptent (pas les repos) ;
-   - samedi et dimanche ne comptent jamais : une semaine complete du lundi au vendredi = 5 jours, pas 7 ;
+   - le dimanche ne compte jamais ; un samedi pose seul compte 1 jour ; mais une semaine complete
+     compte 5 jours (pas 6 ni 7) : on decompte au plus 5 jours (ou la colonne C) par semaine ;
    - un jour ferie dans la periode ne compte pas en conge paye (il est compte en ferie) ;
-   - certaines personnes (Wendy, Perrine) ont une semaine complete qui compte 4 jours :
+   - certaines personnes (Wendy, Perrine, Thomas Celant) ont une semaine complete qui compte 4 jours :
      colonne "Jours par semaine complete" de l'onglet Droits ; on decompte alors au plus ce nombre
      de jours par semaine, moins les feries de cette semaine. */
 const ONGLET_DROITS = 'Droits';
@@ -292,14 +293,14 @@ function feuilleDroits_(noms) {
     d = ss.insertSheet(ONGLET_DROITS);
     d.getRange(1, 1, 1, 3).setValues([['Employ\u00e9', 'Droit annuel (jours de cong\u00e9 pay\u00e9)', 'Jours par semaine compl\u00e8te']]).setFontWeight('bold');
     d.setFrozenRows(1); d.setColumnWidth(1, 200); d.setColumnWidth(2, 240); d.setColumnWidth(3, 200);
-    d.getRange(1, 5).setValue('Une semaine compl\u00e8te (lundi-vendredi) compte 5 jours, ou le nombre de la colonne C. Samedi, dimanche et jours f\u00e9ri\u00e9s ne comptent pas.');
+    d.getRange(1, 5).setValue('Une semaine compl\u00e8te compte 5 jours, ou le nombre de la colonne C (moins les f\u00e9ri\u00e9s). Un samedi seul compte 1 jour ; le dimanche et les jours f\u00e9ri\u00e9s ne comptent pas.');
   }
   const n = d.getLastRow() - 1;
   const rows = n > 0 ? d.getRange(2, 1, n, 3).getValues() : [];
   const ajout = [];
   (noms || []).forEach(x => {
     if (!x || rows.some(r => meme_(r[0], x) && meme_(x, r[0])) || ajout.some(r => r[0] === x)) return;
-    ajout.push([x, '', /WENDY|PERRINE/.test(mots_(x).join(' ')) ? 4 : 5]);
+    ajout.push([x, '', /WENDY|PERRINE|CELANT THOMAS|THOMAS CELANT/.test(mots_(x).join(' ')) ? 4 : 5]);
   });
   if (ajout.length) { d.getRange(d.getLastRow() + 1, 1, ajout.length, 3).setValues(ajout); rows.push.apply(rows, ajout); }
   return rows.filter(r => String(r[0]).trim()).map(r => ({ name: String(r[0]).trim(), droit: r[1] === '' ? null : Number(r[1]), semaine: Number(r[2]) || 5 }));
@@ -323,7 +324,7 @@ function compteJours_(from, to, semaine, y) {
   if (debut > fin) return 0;
   const parSemaine = {};
   for (let d = date_(debut); s(d) <= fin; d.setDate(d.getDate() + 1)) {
-    const wd = (d.getDay() + 6) % 7; if (wd > 4) continue;
+    const wd = (d.getDay() + 6) % 7; if (wd > 5) continue;
     const lun = new Date(d); lun.setDate(lun.getDate() - wd); const k = s(lun);
     const w = parSemaine[k] || (parSemaine[k] = { ouvres: 0, feries: 0 });
     if (fer[s(d)]) w.feries++; else w.ouvres++;

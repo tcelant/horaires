@@ -6,9 +6,9 @@ Règles données par Thomas, appliquées par le script Google (`Code.gs`) et l'a
 - Droits annuels de chacun : onglet **Droits** de la feuille « Demandes horaires » (colonne B).
 - Année comptée : l'année civile en cours ; à partir de décembre, l'année suivante (aucun congé en décembre).
 - Seuls les **congés payés** comptent (les repos ne comptent pas).
-- Samedi et dimanche ne comptent jamais : une semaine complète du lundi au vendredi = **5 jours**, pas 7.
+- Le dimanche ne compte jamais. Un **samedi** posé en congé payé compte **1 jour**, mais une semaine complète compte **5 jours** (pas 6 ni 7) : au plus 5 jours par semaine.
 - Un **jour férié** (Belgique : 1/1, lundi de Pâques, 1/5, Ascension, lundi de Pentecôte, 21/7, 15/8, 1/11, 11/11, 25/12) ne compte pas en congé payé, mais en férié.
-- **Wendy et Perrine** : une semaine complète compte **4 jours** (colonne C de l'onglet Droits). On décompte au plus ce nombre de jours par semaine, moins les fériés de la semaine.
+- **Wendy, Perrine et Thomas Celant** : une semaine complète compte **4 jours** (colonne C de l'onglet Droits). On décompte au plus ce nombre de jours par semaine, moins les fériés de la semaine (ex. semaine avec un férié = 3 jours).
 - « Restant » = droit − congés acceptés ; les demandes en attente sont affichées à part.
 
 ## Règles de pose (demandes faites par l'appli)
