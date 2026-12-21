@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Gérant">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=20261221150829">
+<link rel="stylesheet" href="style.css?v=20261221151036">
 <style>
 main{max-width:1240px}
 .bar .in{max-width:1240px}
@@ -113,7 +113,7 @@ button.danger[data-sure]{background:var(--red);color:#fff}
 .seg-tabs .badge{position:static;margin-left:2px;display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;box-shadow:0 0 0 2px var(--panel);background:var(--red);color:#fff;font-size:11.5px;font-weight:700;vertical-align:1px}
 .rg{margin-top:10px;background:var(--panel);border-radius:14px;padding:12px 14px;font-size:14.5px}.rg h3{margin:0 0 6px;font-size:14px}.rg ul{margin:0 0 10px;padding-left:18px;display:grid;gap:4px}.rg ul:last-child{margin-bottom:0}
 .cal-nav{display:flex;align-items:center;justify-content:space-between;margin:12px 0 8px}.cal-nav b{font-size:17px;text-transform:capitalize}
-.cal-g{display:grid;grid-template-columns:26px repeat(7,minmax(0,1fr));gap:4px}
+.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .cal-g .wk{font-size:10.5px;font-weight:800;color:var(--brand-ink);display:flex;align-items:center;justify-content:center;background:light-dark(#e6f3ec,#173222);border-radius:8px}
 .cal-w{margin:14px 0 6px;font-size:13px;font-weight:800;color:var(--brand-ink);text-transform:uppercase;letter-spacing:.03em}.cal-w span{font-weight:600;color:var(--mute);text-transform:none;letter-spacing:0}
 .cal-g .h{font-size:11px;font-weight:700;color:var(--mute);text-align:center;padding:2px 0}
@@ -348,8 +348,8 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
   </div>
 </div>
 
-<script src="config.js?v=20261221150829"></script>
-<script src="horaires.js?v=20261221150829"></script>
+<script src="config.js?v=20261221151036"></script>
+<script src="horaires.js?v=20261221151036"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -626,13 +626,11 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
     const y = calM.getFullYear(), m = calM.getMonth(), first = isoD(new Date(y, m, 1)), last = isoD(new Date(y, m + 1, 0)), today = isoD(new Date());
     $('calT').textContent = calM.toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' });
     const off = iso => cal.filter(c => c.from <= iso && iso <= c.to);
-    let h = '<span class="h">S</span>' + ['Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa', 'Di'].map(d => `<span class="h">${d}</span>`).join('');
+    let h = ['Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa', 'Di'].map(d => `<span class="h">${d}</span>`).join('');
     const lead = (new Date(y, m, 1).getDay() + 6) % 7;
-    h += `<span class="wk">${weekNo(first)}</span>`;
     for (let i = 0; i < lead; i++) h += '<span class="d o"></span>';
     for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
       const iso = isoD(new Date(y, m, d)), wd = (lead + d - 1) % 7, ps = off(iso);
-      if (wd === 0 && d > 1) h += `<span class="wk">${weekNo(iso)}</span>`;
       h += `<span class="d${wd > 4 ? ' we' : ''}${iso === today ? ' t' : ''}" title="${esc(ps.map(p => p.name + (isRp(p) ? ' (' + p.type.toLowerCase() + ')' : '')).join(', '))}"><span class="n">${d}</span>${ps.slice(0, 3).map(p => `<span class="p${isRp(p) ? ' rp' : ''}" style="background:${calColor(p.name)}">${esc(ini(p.name))}${isRp(p) && p.type !== 'Repos' ? '½' : ''}</span>`).join('')}${ps.length > 3 ? `<span class="n">+${ps.length - 3}</span>` : ''}</span>`;
     }
     $('calG').innerHTML = h;
