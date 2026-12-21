@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Gérant">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=20261221180042">
+<link rel="stylesheet" href="style.css?v=20261221180208">
 <style>
 main{max-width:1240px}
 .bar .in{max-width:1240px}
@@ -100,7 +100,7 @@ button.danger[data-sure]{background:var(--red);color:#fff}
 .rp-part[hidden]{display:none!important}.rp-part{display:flex;gap:6px;margin:0 0 12px}.rp-part label{flex:1}.rp-part input{position:absolute;opacity:0}.rp-part span{display:block;text-align:center;padding:10px 4px;border:1px solid #cfd8d3;border-radius:10px;font-size:14px;font-weight:600}.rp-part input:checked+span{background:#2f6fd6;border-color:#2f6fd6;color:#fff}
 .cal-g .p.rp{background:#fff!important;color:#2f6fd6;box-shadow:inset 0 0 0 1.5px #2f6fd6}.rq-kind.rp{background:#d6e6ff;color:#1d4f9e}
 .so-l{list-style:none;margin:8px 0 0;padding:0}.so-l li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.so-l li:first-child{border-top:0}
-.so-l .n{font-weight:600}.so-l .v{white-space:nowrap;text-align:right}.so-l .v b{font-size:17px}.so-l .v small{display:block;color:var(--mute);font-size:12px}.so-l .n small{display:block;color:var(--mute);font-size:12px;font-weight:400}.so-l .sq-w{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:64px}.so-l .sq-w small{font-size:11.5px;color:var(--mute)}.so-l .sq{width:52px;min-width:52px;height:44px;min-height:44px;padding:0;border-radius:12px;font-size:20px;font-weight:800;background:light-dark(#e6f3ec,#173222);color:var(--brand-ink,#0b7a3e);box-shadow:inset 0 0 0 1.5px #0b7a3e33}.so-l .sq.zero{background:var(--panel);color:var(--mute)}.so-l .sq.neg{background:#fde8e6;color:#c62828}.so-l .sq-in{width:64px!important;height:44px;padding:0 4px!important;text-align:center;font:inherit;font-size:18px;font-weight:700;border:2px solid #0b7a3e;border-radius:12px;box-sizing:border-box}
+.so-l .n{font-weight:600}.so-l .v{white-space:nowrap;text-align:right}.so-l .v b{font-size:17px}.so-l .v small{display:block;color:var(--mute);font-size:12px}.so-l .n small{display:block;color:var(--mute);font-size:12px;font-weight:400}.so-l .sq-w{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:64px}.so-l .sq-w small{font-size:11.5px;color:var(--mute)}.so-l .sq{width:52px;min-width:52px;height:44px;min-height:44px;padding:0;border-radius:12px;font-size:20px;font-weight:800;background:light-dark(#e6f3ec,#173222);color:var(--brand-ink,#0b7a3e);box-shadow:inset 0 0 0 1.5px #0b7a3e33}.so-l .sq.zero{background:var(--panel);color:var(--mute)}.so-l .sq.neg{background:#fde8e6;color:#c62828}.so-l .sq-row{display:flex;gap:10px;align-items:flex-start}.so-l .rest{display:flex;align-items:center;justify-content:center;min-width:52px;height:44px;font-size:22px;font-weight:800;color:var(--brand-ink,#0b7a3e)}.so-l .rest.neg{color:#c62828}.so-l .sq-in{width:64px!important;height:44px;padding:0 4px!important;text-align:center;font:inherit;font-size:18px;font-weight:700;border:2px solid #0b7a3e;border-radius:12px;box-sizing:border-box}
 .so-l .neg b{color:var(--red,#c62828)}.so-l .vide{color:var(--mute);font-size:13px}
 .sheet{position:fixed;inset:0;z-index:28;background:#0007;display:flex;justify-content:flex-end}
 .panel{background:var(--bg);width:min(520px,100%);height:100%;overflow:auto;padding:18px 18px calc(28px + env(safe-area-inset-bottom));display:grid;gap:14px;align-content:start}
@@ -261,7 +261,7 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
       </div>
       <div class="card" id="soCard" style="margin-top:14px" hidden>
         <div class="rq-head"><h2 style="margin:0" id="soT">Congés restants</h2></div>
-        <p class="note" style="margin:4px 0 0">Touche le nombre d’une personne pour changer son droit annuel.</p>
+        <p class="note" style="margin:4px 0 0">Touche le total d’une personne pour le modifier. Les jours restants se calculent seuls.</p>
         <ul class="so-l" id="soL"></ul>
         <p class="msg" id="soMsg" role="status"></p>
       </div>
@@ -357,8 +357,8 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
   </div>
 </div>
 
-<script src="config.js?v=20261221180042"></script>
-<script src="horaires.js?v=20261221180042"></script>
+<script src="config.js?v=20261221180208"></script>
+<script src="horaires.js?v=20261221180208"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -607,14 +607,14 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
     $('soL').innerHTML = employes().map(n => {
       const x = soList.find(y => H.normName(y.name) === H.normName(n)), so = x && x.solde;
       const reste = so ? so.reste : 0, droit = so ? so.droit : 0;
-      return `<li data-n="${esc(n)}"><span class="n">${esc(n)}${so && (so.pris || so.attente) ? `<small>${so.pris} placé${so.pris > 1 ? 's' : ''}${so.attente ? ' · ' + so.attente + ' en attente' : ''}</small>` : ''}</span><span class="sq-w"><button type="button" class="sq${reste < 0 ? ' neg' : ''}${!droit ? ' zero' : ''}" data-droit="${droit}" aria-label="Jours restants : ${reste}. Modifier le droit">${reste}</button><small>sur ${droit}</small></span></li>`;
+      return `<li data-n="${esc(n)}"><span class="n">${esc(n)}${so && (so.pris || so.attente) ? `<small>${so.pris} placé${so.pris > 1 ? 's' : ''}${so.attente ? ' · ' + so.attente + ' en attente' : ''}</small>` : ''}</span><span class="sq-row"><span class="sq-w"><button type="button" class="sq${!droit ? ' zero' : ''}" data-droit="${droit}" aria-label="Total : ${droit} jours. Modifier">${droit}</button><small>total</small></span><span class="sq-w"><span class="rest${reste < 0 ? ' neg' : ''}">${reste}</span><small>restants</small></span></span></li>`;
     }).join('');
     $('soCard').hidden = false;
   }
   $('soL').addEventListener('click', e => {
     const b = e.target.closest('button.sq'); if (!b) return;
     const li = b.closest('li'), w = b.parentNode;
-    w.innerHTML = `<input class="sq-in" type="number" min="0" max="60" inputmode="numeric" value="${b.dataset.droit}" aria-label="Droit annuel"><small>droit annuel</small>`;
+    w.innerHTML = `<input class="sq-in" type="number" min="0" max="60" inputmode="numeric" value="${b.dataset.droit}" aria-label="Total de jours"><small>total</small>`;
     const inp = w.querySelector('input'); inp.focus(); inp.select();
     let done = false;
     const save = async () => {
