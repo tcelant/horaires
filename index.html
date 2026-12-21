@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=">
+<link rel="stylesheet" href="style.css?v=20261221142846">
 <style id="tb-css">
 .pg-b{pointer-events:none}.pg-b .chev,#pgBadge{display:none!important}.pg-m{display:none!important}
 .tb{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;background:var(--card);border-radius:20px 20px 0 0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px #00000014,0 0 0 1px var(--line)}
@@ -152,6 +152,12 @@ body.has-tb .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
   <form class="sheet-in rq" id="cgF" novalidate>
     <h2 id="cgT">Demande de congé payé</h2>
     <div class="rq-info"><b style="display:block;font-size:18px;line-height:1.3;font-weight:800;margin-bottom:4px">Uniquement pour les congés payés.</b> Pour une demande de repos, une maladie, un congé sans solde ou un autre motif, adresse-toi directement à ton responsable.</div>
+    <div class="cgc" id="cgCal">
+      <div class="cgc-nav"><button type="button" class="alt" id="cgcPrev" aria-label="Mois précédent">‹</button><b id="cgcT"></b><button type="button" class="alt" id="cgcNext" aria-label="Mois suivant">›</button></div>
+      <div class="cgc-g" id="cgcG"></div>
+      <div class="cgc-leg"><span><i class="me"></i>Tes congés</span><span><i class="att"></i>En attente</span><span><i class="x"></i>Déjà pris / pas possible</span></div>
+      <p class="cgc-m" id="cgcMsg"></p>
+    </div>
     <div class="cg-dates"><label>Du<input type="date" id="cgFrom" required></label><label>Au<input type="date" id="cgTo" required></label></div>
     <textarea id="cgCom" rows="2" maxlength="400" placeholder="Précision (facultatif) : demi-journée…"></textarea>
     <p class="msg" id="cgMsg" role="status"></p>
@@ -159,8 +165,24 @@ body.has-tb .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
     <button type="button" class="alt" id="cgClose">Fermer</button>
   </form>
 </div>
-<script src="config.js?v="></script>
-<script src="horaires.js?v="></script>
+<style id="cgc-css">
+.cgc{margin:10px 0 12px;padding:10px;border:1px solid #dfe6e2;border-radius:14px;background:#fff}
+.cgc-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.cgc-nav b{font-size:15px;text-transform:capitalize}
+.cgc-nav button{width:36px;height:32px;padding:0;margin:0;font-size:18px;line-height:1;flex:none}
+.cgc-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.cgc-g span{display:flex;align-items:center;justify-content:center;height:32px;border-radius:8px;font-size:13px;font-weight:600;background:#f1f4f2;color:#1b2a22;cursor:pointer;user-select:none}
+.cgc-g span.h{background:none;height:20px;font-size:11px;color:#6b7a72;cursor:default}
+.cgc-g span.o{background:none;cursor:default}
+.cgc-g span.me{background:#0b7a3e;color:#fff}.cgc-g span.att{background:#f4b860;color:#3a2600}
+.cgc-g span.x{background:repeating-linear-gradient(135deg,#e3e6e4 0 4px,#d2d6d3 4px 8px);color:#9aa49e;cursor:not-allowed}
+.cgc-g span.sel{box-shadow:inset 0 0 0 2px #2f6fd6;background:#e3edff;color:#1d4f9e}
+.cgc-g span.t{outline:2px solid #0b7a3e;outline-offset:-2px}
+.cgc-leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:12px;color:#55645c}.cgc-leg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.cgc-leg i.me{background:#0b7a3e}.cgc-leg i.att{background:#f4b860}.cgc-leg i.x{background:repeating-linear-gradient(135deg,#e3e6e4 0 3px,#c9ceca 3px 6px)}
+.cgc-m{margin:6px 0 0;font-size:12px;color:#6b7a72;min-height:0}.cgc-m:empty{display:none}
+</style>
+<script src="config.js?v=20261221142846"></script>
+<script src="horaires.js?v=20261221142846"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -400,12 +422,60 @@ body.has-tb .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
   };
   /* Demande de congé payé (une période), depuis « Mes demandes » */
   const fmtD = d => new Date(d + 'T12:00:00').toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' });
+  /* Petit calendrier : ses congés et les jours déjà pris (conflit de groupe ou trop de monde), sans dire par qui */
+  let cgc = { mine: [], bloques: new Set(), delai: 0, mois: [] }, cgcM = null;
+  const MOIS_C = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  const addD = (iso, k) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + k); return H.localISO(d); };
+  function cgcState(iso) {
+    const m = cgc.mine.find(p => p.from <= iso && iso <= p.to);
+    if (m) return m.st === 'attente' ? 'att' : 'me';
+    const t = H.localISO(new Date());
+    if (iso < addD(t, cgc.delai || 0) || cgc.mois.indexOf(+iso.slice(5, 7)) >= 0 || cgc.bloques.has(iso)) return 'x';
+    return '';
+  }
+  function drawCgc() {
+    if (!cgcM) { const d = new Date(); cgcM = new Date(d.getFullYear(), d.getMonth(), 1); }
+    const y = cgcM.getFullYear(), m = cgcM.getMonth(), lead = (new Date(y, m, 1).getDay() + 6) % 7, t = H.localISO(new Date());
+    $('cgcT').textContent = MOIS_C[m] + ' ' + y;
+    const a = $('cgFrom').value, b = $('cgTo').value || a;
+    let h = ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<span class="h">${x}</span>`).join('');
+    for (let i = 0; i < lead; i++) h += '<span class="o"></span>';
+    for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
+      const iso = H.localISO(new Date(y, m, d)), st = cgcState(iso), sel = a && a <= iso && iso <= b && !st;
+      h += `<span data-d="${iso}" class="${st}${sel ? ' sel' : ''}${iso === t ? ' t' : ''}">${d}</span>`;
+    }
+    $('cgcG').innerHTML = h;
+  }
+  async function loadCgc() {
+    $('cgcMsg').textContent = '';
+    if (!RQ_URL || !data) return drawCgc();
+    try {
+      const j = await rqCall({ action: 'pris', who: await who(), name: data.name });
+      cgc = { mine: j.mine || [], bloques: new Set(j.bloques || []), delai: j.delai || 0, mois: j.mois || [] };
+    } catch { $('cgcMsg').textContent = 'Les jours déjà pris n’ont pas pu être chargés.'; }
+    drawCgc();
+  }
+  $('cgcPrev').onclick = () => { cgcM = new Date(cgcM.getFullYear(), cgcM.getMonth() - 1, 1); drawCgc(); };
+  $('cgcNext').onclick = () => { cgcM = new Date(cgcM.getFullYear(), cgcM.getMonth() + 1, 1); drawCgc(); };
+  $('cgcG').onclick = e => {
+    const c = e.target.closest('[data-d]'); if (!c) return;
+    const iso = c.dataset.d, st = cgcState(iso);
+    if (st === 'x') { $('cgcMsg').textContent = 'Ce jour n’est pas disponible.'; return; }
+    if (st) { $('cgcMsg').textContent = 'Tu as déjà un congé ce jour-là.'; return; }
+    $('cgcMsg').textContent = '';
+    const a = $('cgFrom').value, b = $('cgTo').value;
+    if (!a || (a && b && a !== b) || iso < a) { $('cgFrom').value = iso; $('cgTo').value = iso; }
+    else $('cgTo').value = iso;
+    $('cgTo').min = $('cgFrom').value; drawCgc();
+  };
+  $('cgTo').onchange = drawCgc;
   $('cgOpen').onclick = () => {
+    cgcM = null; setTimeout(loadCgc, 0);
     const t = H.localISO(new Date());
     $('cgFrom').value = ''; $('cgTo').value = ''; $('cgFrom').min = $('cgTo').min = t; $('cgCom').value = ''; $('cgMsg').textContent = '';
     $('cgSend').disabled = false; $('cgSend').textContent = 'Envoyer la demande'; $('cg').hidden = false;
   };
-  $('cgFrom').onchange = () => { $('cgTo').min = $('cgFrom').value; if (!$('cgTo').value || $('cgTo').value < $('cgFrom').value) $('cgTo').value = $('cgFrom').value; };
+  $('cgFrom').onchange = () => { $('cgTo').min = $('cgFrom').value; if (!$('cgTo').value || $('cgTo').value < $('cgFrom').value) $('cgTo').value = $('cgFrom').value; drawCgc(); };
   $('cgClose').onclick = () => $('cg').hidden = true;
   $('cg').onclick = e => { if (e.target === $('cg')) $('cg').hidden = true; };
   $('cgF').onsubmit = async e => {

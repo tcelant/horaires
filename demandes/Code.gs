@@ -280,6 +280,30 @@ function doPost(e) {
       if (!b.who) return reponse_({ ok: false });
       return reponse_({ ok: true, items: lignes().filter(r => r[2] === b.who).map(vers) });
     }
+    if (b.action === 'pris') {
+      /* Pour le petit calendrier de l'employe : ses conges, et les jours deja pris (sans dire par qui) */
+      if (!b.who || !b.name) return reponse_({ ok: false });
+      const nom = String(b.name), rows = lignes(), R = feuilleRegles_();
+      const c = feuilleConges_(), n = c.getLastRow() - 1;
+      const tous = (n > 0 ? c.getRange(2, 1, n, 7).getValues() : []).filter(r => !estRepos_(r[6]))
+        .map(r => ({ name: String(r[0]).trim(), from: iso_(r[1]), to: iso_(r[2]) || iso_(r[1]), st: 'accept\u00e9e' }));
+      rows.filter(r => r[10] === 'cong\u00e9' && r[8] === 'attente')
+        .forEach(r => tous.push({ name: String(r[3]).replace(/^'/, ''), from: iso_(r[4]), to: iso_(r[12]) || iso_(r[4]), st: 'attente' }));
+      const autres = [];
+      R.groupes.forEach(g => { if (g.some(x => meme_(x, nom))) g.forEach(x => { if (!meme_(x, nom)) autres.push(x); }); });
+      const mine = tous.filter(p => p.from && meme_(nom, p.name)).map(p => ({ from: p.from, to: p.to, st: p.st }));
+      const others = tous.filter(p => p.from && !meme_(nom, p.name));
+      const tz = 'Europe/Brussels', bloques = [];
+      const d = date_(Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd')), fin = new Date(d); fin.setDate(fin.getDate() + 400);
+      for (; d <= fin; d.setDate(d.getDate() + 1)) {
+        const iso = Utilities.formatDate(d, tz, 'yyyy-MM-dd');
+        const ce = others.filter(p => p.from <= iso && iso <= p.to);
+        if (!ce.length) continue;
+        const qui = {}; ce.forEach(p => { qui[mots_(p.name).sort().join(' ')] = 1; });
+        if (ce.some(p => autres.some(o => meme_(o, p.name))) || (R.max && Object.keys(qui).length + 1 > R.max)) bloques.push(iso);
+      }
+      return reponse_({ ok: true, mine, bloques, delai: R.delai, mois: R.mois });
+    }
     if (b.action === 'cancel') {
       const all = lignes();
       const i = all.findIndex(r => r[0] === b.id && r[2] === b.who && r[8] === 'attente');
