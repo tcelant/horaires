@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Gérant">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=20261221180208">
+<link rel="stylesheet" href="style.css?v=20261221180633">
 <style>
 main{max-width:1240px}
 .bar .in{max-width:1240px}
@@ -357,8 +357,8 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
   </div>
 </div>
 
-<script src="config.js?v=20261221180208"></script>
-<script src="horaires.js?v=20261221180208"></script>
+<script src="config.js?v=20261221180633"></script>
+<script src="horaires.js?v=20261221180633"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -616,6 +616,11 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
     const li = b.closest('li'), w = b.parentNode;
     w.innerHTML = `<input class="sq-in" type="number" min="0" max="60" inputmode="numeric" value="${b.dataset.droit}" aria-label="Total de jours"><small>total</small>`;
     const inp = w.querySelector('input'); inp.focus(); inp.select();
+    /* Les jours restants suivent la saisie tout de suite, sans attendre le serveur */
+    const nom = li.dataset.n, cur = soList.find(y => H.normName(y.name) === H.normName(nom));
+    const pris = cur && cur.solde ? (cur.solde.pris || 0) : 0, rest = li.querySelector('.rest');
+    const maj = () => { const v = Math.max(0, parseInt(inp.value, 10) || 0), r = v - pris; if (rest) { rest.textContent = r; rest.classList.toggle('neg', r < 0); } };
+    inp.addEventListener('input', maj);
     let done = false;
     const save = async () => {
       if (done) return; done = true;
@@ -624,8 +629,11 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
       inp.disabled = true; $('soMsg').textContent = '';
       try {
         const j = await rqCall({ action: 'droit', name, droit });
+        const d = parseInt(droit, 10) || 0;
+        const so = j.solde && typeof j.solde.reste === 'number' ? j.solde
+          : Object.assign({ pris: 0, attente: 0 }, cur && cur.solde || {}, { droit: d, reste: d - pris });
         const x = soList.find(y => H.normName(y.name) === H.normName(name));
-        if (x) x.solde = j.solde; else soList.push({ name, solde: j.solde });
+        if (x) x.solde = so; else soList.push({ name, solde: so });
       } catch (err) { $('soMsg').textContent = err.message === 'action' ? 'Il faut d’abord mettre à jour le script Google (nouvelle version).' : 'Enregistrement impossible. Réessaie.'; }
       drawSoldes();
     };
