@@ -59,7 +59,11 @@
     });
     const xfSec = (xml.match(/<cellXfs[^>]*>([\s\S]*?)<\/cellXfs>/) || [])[1] || '';
     const xfs = (xfSec.match(/<xf [^>]*?(\/>|>)/g) || []).map(t => +(attr(t, 'fontId') || 0));
-    return s => fonts[xfs[s] ?? 0] ?? null;
+    /* Italique : les noms en italique dans l'horaire sont les étudiants / extras */
+    const ital = (fontsSec.match(/<font>[\s\S]*?<\/font>|<font\/>|<font [\s\S]*?<\/font>/g) || []).map(f => /<i\/>|<i val="(1|true)"\/>/.test(f));
+    const fn = s => fonts[xfs[s] ?? 0] ?? null;
+    fn.it = s => !!ital[xfs[s] ?? 0];
+    return fn;
   }
 
   function parseShared(xml) {
@@ -84,7 +88,7 @@
       else if (t === 'e' || t === 'b') v = null;
       else { v = vm ? parseFloat(vm[1]) : null; if (Number.isNaN(v)) v = null; }
       if (v === '' ) v = null;
-      cells[r] = { v, c: fontOf(s) };
+      cells[r] = { v, c: fontOf(s), i: fontOf.it ? fontOf.it(s) : false };
     }
     return cells;
   }
@@ -166,7 +170,7 @@
         return { d: iso(new Date(monday.getTime() + i * 864e5)), seg, codes, min };
       });
       const num = ref => { const v = val(ref); return typeof v === 'number' ? Math.round(v * 1440) : null; };
-      people.push({ name: label, days, ecart: num('P' + r), solde: num('Q' + r), contrat: num('A' + (r + 2)) });
+      people.push({ name: label, days, ecart: num('P' + r), solde: num('Q' + r), contrat: num('A' + (r + 2)), etu: !!(cells['A' + r] && cells['A' + r].i) });
       r += 2;
     }
     const filled = people.some(p => p.days.some(d => d.seg.length || d.codes.length));

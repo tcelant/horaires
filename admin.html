@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Gérant">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=20261221173951">
+<link rel="stylesheet" href="style.css?v=20261221180042">
 <style>
 main{max-width:1240px}
 .bar .in{max-width:1240px}
@@ -100,7 +100,7 @@ button.danger[data-sure]{background:var(--red);color:#fff}
 .rp-part[hidden]{display:none!important}.rp-part{display:flex;gap:6px;margin:0 0 12px}.rp-part label{flex:1}.rp-part input{position:absolute;opacity:0}.rp-part span{display:block;text-align:center;padding:10px 4px;border:1px solid #cfd8d3;border-radius:10px;font-size:14px;font-weight:600}.rp-part input:checked+span{background:#2f6fd6;border-color:#2f6fd6;color:#fff}
 .cal-g .p.rp{background:#fff!important;color:#2f6fd6;box-shadow:inset 0 0 0 1.5px #2f6fd6}.rq-kind.rp{background:#d6e6ff;color:#1d4f9e}
 .so-l{list-style:none;margin:8px 0 0;padding:0}.so-l li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.so-l li:first-child{border-top:0}
-.so-l .n{font-weight:600}.so-l .v{white-space:nowrap;text-align:right}.so-l .v b{font-size:17px}.so-l .v small{display:block;color:var(--mute);font-size:12px}.so-l li.ed{flex-wrap:wrap}.so-l .f{display:flex;gap:6px;align-items:center}.so-l .f input{width:84px!important;min-width:0;box-sizing:border-box;padding:8px 6px!important;font:inherit;border:1px solid var(--line);border-radius:10px;text-align:center}.so-l .f select{padding:8px 4px;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:10px}.so-l .f button{min-width:46px}
+.so-l .n{font-weight:600}.so-l .v{white-space:nowrap;text-align:right}.so-l .v b{font-size:17px}.so-l .v small{display:block;color:var(--mute);font-size:12px}.so-l .n small{display:block;color:var(--mute);font-size:12px;font-weight:400}.so-l .sq-w{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:64px}.so-l .sq-w small{font-size:11.5px;color:var(--mute)}.so-l .sq{width:52px;min-width:52px;height:44px;min-height:44px;padding:0;border-radius:12px;font-size:20px;font-weight:800;background:light-dark(#e6f3ec,#173222);color:var(--brand-ink,#0b7a3e);box-shadow:inset 0 0 0 1.5px #0b7a3e33}.so-l .sq.zero{background:var(--panel);color:var(--mute)}.so-l .sq.neg{background:#fde8e6;color:#c62828}.so-l .sq-in{width:64px!important;height:44px;padding:0 4px!important;text-align:center;font:inherit;font-size:18px;font-weight:700;border:2px solid #0b7a3e;border-radius:12px;box-sizing:border-box}
 .so-l .neg b{color:var(--red,#c62828)}.so-l .vide{color:var(--mute);font-size:13px}
 .sheet{position:fixed;inset:0;z-index:28;background:#0007;display:flex;justify-content:flex-end}
 .panel{background:var(--bg);width:min(520px,100%);height:100%;overflow:auto;padding:18px 18px calc(28px + env(safe-area-inset-bottom));display:grid;gap:14px;align-content:start}
@@ -248,11 +248,6 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
         <ul class="rq-list" id="cgList"></ul>
         <details class="rq-done" id="cgDoneBox" hidden><summary id="cgDoneT">Congés traités</summary><ul class="rq-list" id="cgDone"></ul></details>
       </div>
-      <div class="card" id="soCard" style="margin-top:14px" hidden>
-        <div class="rq-head"><h2 style="margin:0" id="soT">Congés restants</h2><button class="alt small" id="soEd" type="button">Modifier les droits</button></div>
-        <ul class="so-l" id="soL"></ul>
-        <p class="note" style="margin:10px 0 0">Touche « Modifier les droits » pour saisir le droit annuel de chacun. Une semaine complète compte 5 jours (4 pour certaines personnes), un samedi seul 1 jour ; dimanche et jours fériés ne comptent pas.</p>
-      </div>
       <div class="card cal" id="calCard" style="margin-top:14px">
         <div class="rq-head"><h2 style="margin:0">Calendrier des congés</h2><a class="sheetbtn" id="calSheet" href="#" target="_blank" rel="noopener" hidden title="Ouvrir la feuille des congés" aria-label="Ouvrir la feuille des congés"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3.5" fill="#1f8a4c"/><path d="M7 8h10M7 12h10M7 16h10M11 6.5v11" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></a></div>
         <div class="cal-nav"><button class="alt small" id="calPrev" type="button" aria-label="Mois précédent">‹</button><b id="calT"></b><button class="alt small" id="calNext" type="button" aria-label="Mois suivant">›</button></div>
@@ -263,6 +258,12 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
         <button class="small" id="rpBtn" type="button" style="margin-top:10px;display:block">+ Ajouter une demande de repos</button>
         <button class="alt small" id="rgBtn" type="button" hidden style="margin-top:10px">Règles en vigueur</button>
         <div class="rg" id="rgBox" hidden></div>
+      </div>
+      <div class="card" id="soCard" style="margin-top:14px" hidden>
+        <div class="rq-head"><h2 style="margin:0" id="soT">Congés restants</h2></div>
+        <p class="note" style="margin:4px 0 0">Touche le nombre d’une personne pour changer son droit annuel.</p>
+        <ul class="so-l" id="soL"></ul>
+        <p class="msg" id="soMsg" role="status"></p>
       </div>
     </div>
 
@@ -356,8 +357,8 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
   </div>
 </div>
 
-<script src="config.js?v=20261221173951"></script>
-<script src="horaires.js?v=20261221173951"></script>
+<script src="config.js?v=20261221180042"></script>
+<script src="horaires.js?v=20261221180042"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -587,38 +588,49 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;border-rad
   drawRules();
   $('rgBtn').onclick = () => { const b = $('rgBox'); b.hidden = !b.hidden; $('rgBtn').textContent = b.hidden ? 'Règles en vigueur' : 'Masquer les règles'; };
   const isRp = c => /^repos/i.test(c.type || '');
-  let soList = [], soEdit = false;
+  let soList = [];
+  /* Employés = noms écrits normalement (pas en italique) dans leur dernière semaine, présents ces 8 dernières semaines */
+  function employes() {
+    const d = new Date(); d.setDate(d.getDate() - 56); const cut = H.localISO(d);
+    return [...H.groupPeople(weeks, weeks).values()].filter(p => p.weeks.some(w => w.monday >= cut)).filter(p => {
+      const last = p.weeks.reduce((m, w) => w.monday > m.monday ? w : m);
+      const wk = weeks.find(w => w.monday === last.monday);
+      const pp = wk && wk.people.find(x => H.normName(x.name) === H.normName(p.name));
+      return !(pp && pp.etu);
+    }).map(p => p.name).sort((a, b) => a.localeCompare(b));
+  }
   function drawSoldes(list) {
     if (list) soList = list;
-    const act = weeks.length ? activeNames() : [];
-    const all = soList.slice();
-    act.forEach(n => { if (!all.some(x => H.normName(x.name) === H.normName(n))) all.push({ name: n, solde: null }); });
-    const actSet = new Set(act.map(H.normName));
-    const rows = all.filter(x => !weeks.length || actSet.has(H.normName(x.name)) || (x.solde && x.solde.pris)).sort((a, b) => a.name.localeCompare(b.name));
-    if (!rows.length) { $('soCard').hidden = true; return; }
+    if (!weeks.length) { $('soCard').hidden = true; return; }
     const yr = (soList.find(x => x.solde) || {}).solde;
-    $('soT').textContent = 'Congés restants' + (yr ? ' ' + yr.annee : '');
-    $('soEd').textContent = soEdit ? 'Terminé' : 'Modifier les droits';
-    $('soL').innerHTML = rows.map(x => {
-      const so = x.solde;
-      const info = so ? `<span class="v${so.reste < 0 ? ' neg' : ''}"><b>${so.reste}</b> / ${so.droit} j<small>${so.pris} placé${so.pris > 1 ? 's' : ''}${so.attente ? ' · ' + so.attente + ' en attente' : ''}${so.semaine !== 5 ? ' · sem. = ' + so.semaine + ' j' : ''}</small></span>` : '<span class="vide">droit à remplir</span>';
-      if (!soEdit) return `<li><span class="n">${esc(x.name)}</span>${info}</li>`;
-      const sem = so ? so.semaine : (/WENDY|PERRINE|CELANT THOMAS/.test(H.normName(x.name).toUpperCase()) ? 4 : 5);
-      return `<li class="ed" data-n="${esc(x.name)}"><span class="n">${esc(x.name)}</span><span class="f"><input type="number" min="0" max="60" inputmode="numeric" aria-label="Droit annuel" value="${so ? so.droit : ''}" placeholder="–"><select aria-label="Semaine complète"><option value="5"${sem === 5 ? ' selected' : ''}>sem. 5 j</option><option value="4"${sem === 4 ? ' selected' : ''}>sem. 4 j</option></select><button type="button" class="small">OK</button></span></li>`;
+    $('soT').textContent = 'Congés restants ' + (yr ? yr.annee : (new Date().getMonth() === 11 ? new Date().getFullYear() + 1 : new Date().getFullYear()));
+    $('soL').innerHTML = employes().map(n => {
+      const x = soList.find(y => H.normName(y.name) === H.normName(n)), so = x && x.solde;
+      const reste = so ? so.reste : 0, droit = so ? so.droit : 0;
+      return `<li data-n="${esc(n)}"><span class="n">${esc(n)}${so && (so.pris || so.attente) ? `<small>${so.pris} placé${so.pris > 1 ? 's' : ''}${so.attente ? ' · ' + so.attente + ' en attente' : ''}</small>` : ''}</span><span class="sq-w"><button type="button" class="sq${reste < 0 ? ' neg' : ''}${!droit ? ' zero' : ''}" data-droit="${droit}" aria-label="Jours restants : ${reste}. Modifier le droit">${reste}</button><small>sur ${droit}</small></span></li>`;
     }).join('');
     $('soCard').hidden = false;
   }
-  $('soEd').onclick = () => { soEdit = !soEdit; drawSoldes(); };
-  $('soL').addEventListener('click', async e => {
-    const b = e.target.closest('li.ed button'); if (!b) return;
-    const li = b.closest('li'), name = li.dataset.n, droit = li.querySelector('input').value, semaine = li.querySelector('select').value;
-    b.disabled = true; b.textContent = '…';
-    try {
-      const j = await rqCall({ action: 'droit', name, droit, semaine });
-      const x = soList.find(y => H.normName(y.name) === H.normName(name));
-      if (x) x.solde = j.solde; else soList.push({ name, solde: j.solde });
-      b.textContent = '✓'; setTimeout(() => { b.textContent = 'OK'; b.disabled = false; }, 1200);
-    } catch (err) { b.textContent = 'OK'; b.disabled = false; $('calMsg').textContent = err.message === 'action' ? 'Il faut d’abord mettre à jour le script Google (nouvelle version).' : 'Enregistrement du droit impossible. Réessaie.'; }
+  $('soL').addEventListener('click', e => {
+    const b = e.target.closest('button.sq'); if (!b) return;
+    const li = b.closest('li'), w = b.parentNode;
+    w.innerHTML = `<input class="sq-in" type="number" min="0" max="60" inputmode="numeric" value="${b.dataset.droit}" aria-label="Droit annuel"><small>droit annuel</small>`;
+    const inp = w.querySelector('input'); inp.focus(); inp.select();
+    let done = false;
+    const save = async () => {
+      if (done) return; done = true;
+      const name = li.dataset.n, droit = inp.value === '' ? 0 : inp.value;
+      if (String(droit) === String(b.dataset.droit)) { drawSoldes(); return; }
+      inp.disabled = true; $('soMsg').textContent = '';
+      try {
+        const j = await rqCall({ action: 'droit', name, droit });
+        const x = soList.find(y => H.normName(y.name) === H.normName(name));
+        if (x) x.solde = j.solde; else soList.push({ name, solde: j.solde });
+      } catch (err) { $('soMsg').textContent = err.message === 'action' ? 'Il faut d’abord mettre à jour le script Google (nouvelle version).' : 'Enregistrement impossible. Réessaie.'; }
+      drawSoldes();
+    };
+    inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') inp.blur(); if (ev.key === 'Escape') { done = true; drawSoldes(); } });
+    inp.addEventListener('blur', save);
   });
   /* ---------- Repos ajouté par le gérant ---------- */
   /* Employés présents dans l'horaire ces 8 dernières semaines (les autres sont seulement cachés des listes) */
