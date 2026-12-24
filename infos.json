@@ -1,83 +1,83 @@
 {
-  "maj": "2026-12-20",
-  "saison": {
-    "legumes": [
-      "Chicon",
-      "Chou de Bruxelles",
-      "Poireau",
-      "Céleri-rave",
-      "Panais",
-      "Salsifis",
-      "Topinambour",
-      "Chou rouge",
-      "Chou frisé",
-      "Mâche",
-      "Betterave rouge",
-      "Carotte",
-      "Potiron"
-    ],
-    "fruits": [
-      "Pomme",
-      "Poire",
-      "Clémentine",
-      "Mandarine",
-      "Orange",
-      "Kiwi",
-      "Pamplemousse",
-      "Citron",
-      "Litchi"
-    ]
-  },
-  "finSaison": [],
-  "folder": {
-    "titre": "Folder Spar",
-    "periode": "du 17 décembre au 3 janvier",
-    "items": [
-      {
-        "nom": "Filet mignon de porc moelleux",
-        "format": "± 450 g · 9,49 €/kg au lieu de 18,99 €",
-        "promo": "1+1 gratuit"
-      },
-      {
-        "nom": "Solo : beurre original 500 g, crème culinaire 15 % ou fouettable 31 %",
-        "format": "au choix",
-        "promo": "1+1 gratuit"
-      },
-      {
-        "nom": "Pâtes fraîches, gnocchi ou sauces pour pâtes Spar",
-        "format": "140 g, 250 g ou 300 g",
-        "promo": "1+1 gratuit"
-      },
-      {
-        "nom": "Chips et cacahuètes Duyvis Crac'a nut et Lay's Max",
-        "format": "à l'achat de 4 : -50 %",
-        "promo": "2+2 gratuits"
-      },
-      {
-        "nom": "Vins Clomonté (blanc, rosé, rouge)",
-        "format": "6 bouteilles de 75 cl : 23,97 € au lieu de 47,94 €",
-        "promo": "3+3 gratuit"
-      },
-      {
-        "nom": "Roulade de dinde farcie (cognac, pistaches, châtaignes)",
-        "format": "16,79 €/kg au lieu de 23,99 €",
-        "promo": "-30 %"
-      },
-      {
-        "nom": "Avocat, ananas ou mangue",
-        "format": "pièce, à l'achat de 3",
-        "promo": "2+1 gratuit"
-      },
-      {
-        "nom": "Apéro Spar en pots ronds",
-        "format": "à partir de 70 g, à l'achat de 3",
-        "promo": "2+1 gratuit"
-      }
-    ]
-  },
-  "meteo": [
-    "Mardi 22 : neige légère (environ 1 cm), verglas possible mardi et mercredi matin.",
-    "Jeudi 24 : averses, 5 °C.",
-    "Vendredi 25 (magasin fermé) : sec et brumeux, 7 °C."
+ "maj": "2026-12-24",
+ "saison": {
+  "legumes": [
+   "Chicon",
+   "Chou de Bruxelles",
+   "Poireau",
+   "Céleri-rave",
+   "Panais",
+   "Salsifis",
+   "Topinambour",
+   "Chou rouge",
+   "Chou frisé",
+   "Mâche",
+   "Betterave rouge",
+   "Carotte",
+   "Potiron"
+  ],
+  "fruits": [
+   "Pomme",
+   "Poire",
+   "Clémentine",
+   "Mandarine",
+   "Orange",
+   "Kiwi",
+   "Pamplemousse",
+   "Citron",
+   "Litchi"
   ]
+ },
+ "finSaison": [],
+ "folder": {
+  "titre": "Folder Spar",
+  "periode": "du 17 décembre au 3 janvier",
+  "items": [
+   {
+    "nom": "Filet mignon de porc moelleux",
+    "format": "± 450 g · 9,49 €/kg au lieu de 18,99 €",
+    "promo": "1+1 gratuit"
+   },
+   {
+    "nom": "Solo : beurre original 500 g, crème culinaire 15 % ou fouettable 31 %",
+    "format": "au choix",
+    "promo": "1+1 gratuit"
+   },
+   {
+    "nom": "Pâtes fraîches, gnocchi ou sauces pour pâtes Spar",
+    "format": "140 g, 250 g ou 300 g",
+    "promo": "1+1 gratuit"
+   },
+   {
+    "nom": "Chips et cacahuètes Duyvis Crac'a nut et Lay's Max",
+    "format": "à l'achat de 4 : -50 %",
+    "promo": "2+2 gratuits"
+   },
+   {
+    "nom": "Vins Clomonté (blanc, rosé, rouge)",
+    "format": "6 bouteilles de 75 cl : 23,97 € au lieu de 47,94 €",
+    "promo": "3+3 gratuit"
+   },
+   {
+    "nom": "Roulade de dinde farcie (cognac, pistaches, châtaignes)",
+    "format": "16,79 €/kg au lieu de 23,99 €",
+    "promo": "-30 %"
+   },
+   {
+    "nom": "Avocat, ananas ou mangue",
+    "format": "pièce, à l'achat de 3",
+    "promo": "2+1 gratuit"
+   },
+   {
+    "nom": "Apéro Spar en pots ronds",
+    "format": "à partir de 70 g, à l'achat de 3",
+    "promo": "2+1 gratuit"
+   }
+  ]
+ },
+ "meteo": [
+  "Jeudi 24 : averses possibles, 7 °C.",
+  "Vendredi 25 (magasin fermé) et samedi 26 : averses possibles, 8 °C.",
+  "Dimanche 27 : neige légère (environ 1 cm), 5 °C."
+ ]
 }
